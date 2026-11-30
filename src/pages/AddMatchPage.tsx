@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
@@ -16,11 +16,12 @@ import {
 import {
   insertMatch,
   readCategories,
-  readMatches,
+  readMatchById,
   readSeasons,
   readTravelBands,
   updateMatch,
 } from '../lib/matches';
+import { useSeason } from '../lib/season';
 import { matchSchema, type MatchFormValues } from '../lib/schemas';
 import { tl } from '../lib/format';
 import { useAuth } from '../context/AuthContext';
@@ -36,6 +37,7 @@ function todayIso() {
 
 export default function AddMatchPage() {
   const { profile } = useAuth();
+  const { sezonId: aktifSezonId } = useSeason();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const editId = searchParams.get('id');
@@ -44,7 +46,14 @@ export default function AddMatchPage() {
   const [categories, setCategories] = useState<CategoryRow[]>([]);
   const [bands, setBands] = useState<BandRow[]>([]);
   const [yukleniyor, setYukleniyor] = useState(true);
+  const [editYuklendi, setEditYuklendi] = useState(!editId);
+  const [editBulunamadi, setEditBulunamadi] = useState(false);
   const [veriHata, setVeriHata] = useState<string | null>(null);
+
+  // Düzenleme modunda reset() sonrası kayıtlı manuel tutarların otomatik hesaplama ile ezilmesini engeller
+  const prevTravelBandRef = useRef<string | null>(null);
+  const prevAutoHarcirahRef = useRef<number | null>(null);
+  const prevSecondSameDayRef = useRef<boolean>(false);
 
   const {
     register,
@@ -86,12 +95,15 @@ export default function AddMatchPage() {
     readSeasons().then(({ data, error }) => {
       if (error) { setVeriHata(error); setYukleniyor(false); return; }
       setSeasons(data);
-      if (data[0] && !editId) setValue('season_id', String(data[0].id));
+      if (!editId) {
+        const varsayilan = (aktifSezonId && data.some((s) => s.id === aktifSezonId)) ? aktifSezonId : data[0]?.id;
+        if (varsayilan) setValue('season_id', String(varsayilan));
+      }
     });
-  }, [editId, setValue]);
+  }, [editId, aktifSezonId, setValue]);
 
   useEffect(() => {
-    const sid = Number(watched.season_id) || seasons[0]?.id;
+    const sid = Number(watched.season_id) || aktifSezonId || seasons[0]?.id;
     if (!sid) return;
     setYukleniyor(true);
     Promise.all([readCategories(sid), readTravelBands(sid)]).then(([c, b]) => {
@@ -104,12 +116,32 @@ export default function AddMatchPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [watched.season_id, seasons.length, editId, setValue]);
 
-  // Düzenleme modu
+  // Düzenleme modu — tek maçı ID ile yükle ve manuel tutarları koru
   useEffect(() => {
-    if (!editId) return;
-    readMatches().then(({ data }) => {
-      const m = data.find((x) => x.id === editId);
-      if (!m) return;
+    if (!editId) {
+      setEditYuklendi(true);
+      setEditBulunamadi(false);
+      return;
+    }
+    setEditYuklendi(false);
+    setEditBulunamadi(false);
+    readMatchById(editId).then(({ data: m, error }) => {
+      if (error) {
+        setVeriHata(error);
+        setEditBulunamadi(true);
+        setEditYuklendi(true);
+        return;
+      }
+      if (!m) {
+        setVeriHata('Düzenlenecek maç bulunamadı veya silinmiş.');
+        setEditBulunamadi(true);
+        setEditYuklendi(true);
+        return;
+      }
+      const bandStr = m.travel_band_id == null ? '' : String(m.travel_band_id);
+      prevTravelBandRef.current = bandStr;
+      prevSecondSameDayRef.current = m.second_same_day;
+      prevAutoHarcirahRef.current = null;
       reset({
         match_date: m.match_date,
         category_id: String(m.category_id),
@@ -117,26 +149,41 @@ export default function AddMatchPage() {
         role: m.role,
         venue: m.venue,
         second_same_day: m.second_same_day,
-        travel_band_id: m.travel_band_id == null ? '' : String(m.travel_band_id),
+        travel_band_id: bandStr,
         travel_fee: String(m.travel_fee),
         harcirah: String(m.harcirah),
       });
+      setEditYuklendi(true);
     });
   }, [editId, reset]);
 
-  // Yol kademesi seçilince ücreti doldur
+  // Yol kademesi seçilince (veya 2. maç işareti kaldırılınca) ücreti doldur — düzenleme açılışında mevcut tutarı ezme
   useEffect(() => {
+    if (!editYuklendi) return;
+    const bandDegisti = prevTravelBandRef.current !== null && prevTravelBandRef.current !== travelBandId;
+    const ikinciMacKalkti = prevSecondSameDayRef.current && !secondSameDay;
+    prevTravelBandRef.current = travelBandId;
+    prevSecondSameDayRef.current = secondSameDay;
+    if (!bandDegisti && !ikinciMacKalkti) return;
     setValue('travel_fee', String(resolveTravelFee(selectedBand)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [travelBandId]);
+  }, [travelBandId, secondSameDay, editYuklendi, selectedBand]);
 
-  // Harcırahı otomatik hesapla (düzenlenebilir)
+  // Harcırahı otomatik hesapla (düzenlenebilir) — düzenleme açılışında kayıtlı tutarı ezme
   const base = selectedCategory ? matchFeeFor(selectedCategory, role) : 0;
-  const otomatikHarcirah = secondSameDay ? 0 : venue === 'home' ? base * 0.25 : base * 0.5;
+  const otomatikHarcirah = secondSameDay ? 0 : Math.round((venue === 'home' ? base * 0.25 : base * 0.5) * 100) / 100;
   useEffect(() => {
-    setValue('harcirah', String(Math.round(otomatikHarcirah * 100) / 100));
+    if (!editYuklendi || !selectedCategory) return;
+    if (editId && prevAutoHarcirahRef.current === null) {
+      // Düzenleme modunda kategoriler yüklendiğindeki ilk baz değeri kaydet ama kayıtlı harcırahı ezme
+      prevAutoHarcirahRef.current = otomatikHarcirah;
+      return;
+    }
+    if (prevAutoHarcirahRef.current === otomatikHarcirah) return;
+    prevAutoHarcirahRef.current = otomatikHarcirah;
+    setValue('harcirah', String(otomatikHarcirah));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [otomatikHarcirah]);
+  }, [otomatikHarcirah, editYuklendi, editId, selectedCategory]);
 
   const totals = selectedCategory
     ? computeMatchTotals(selectedCategory, role, venue, Number(watched.travel_fee) || 0, secondSameDay)
@@ -285,7 +332,7 @@ export default function AddMatchPage() {
           </div>
         )}
 
-        <button type="submit" className="btn-primary mt-6 flex items-center gap-2" disabled={isSubmitting || yukleniyor}>
+        <button type="submit" className="btn-primary mt-6 flex items-center gap-2" disabled={isSubmitting || yukleniyor || !editYuklendi || editBulunamadi}>
           {editId ? <Save size={18} /> : <PlusCircle size={18} />}
           {isSubmitting ? 'Kaydediliyor…' : editId ? 'Değişiklikleri kaydet' : 'Maçı ekle'}
         </button>

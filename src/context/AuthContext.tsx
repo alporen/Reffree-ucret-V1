@@ -91,14 +91,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { value, isEmail } = normalizeLogin(kimlik);
     if (!value || !sifre) return { error: 'Kullanıcı adı/e-posta ve şifre gerekli.' };
 
-    let email = value;
-    if (!isEmail) {
-      const { data, error: rpcError } = await supabase.rpc('get_email_by_username', { p_username: value });
-      if (rpcError || !data) return { error: 'Kullanıcı adı bulunamadı.' };
-      email = String(data);
+    if (isEmail) {
+      const { error } = await supabase.auth.signInWithPassword({ email: value, password: sifre });
+      return { error: error ? turkceHata(error.message) : null };
     }
-    const { error } = await supabase.auth.signInWithPassword({ email, password: sifre });
-    return { error: error ? turkceHata(error.message) : null };
+
+    // Kullanıcı adı ile giriş: e-posta istemciye sızdırılmadan sunucu tarafında (Edge Function) doğrulanır
+    const { data, error: fnError } = await supabase.functions.invoke('login-with-username', {
+      body: { username: value, password: sifre },
+    });
+
+    if (fnError) {
+      try {
+        const ctx = (fnError as { context?: Response }).context;
+        if (ctx) {
+          const body = await ctx.json();
+          if (body?.error) return { error: String(body.error) };
+        }
+      } catch {
+        /* yok say */
+      }
+      return { error: 'Bilgiler hatalı (kullanıcı adı/e-posta veya şifre yanlış).' };
+    }
+
+    if (!data?.access_token || !data?.refresh_token) {
+      return { error: String(data?.error ?? 'Bilgiler hatalı (kullanıcı adı/e-posta veya şifre yanlış).') };
+    }
+
+    const { error: sessionError } = await supabase.auth.setSession({
+      access_token: data.access_token,
+      refresh_token: data.refresh_token,
+    });
+    return { error: sessionError ? turkceHata(sessionError.message) : null };
   }, []);
 
   const kayitOl: AuthContextValue['kayitOl'] = useCallback(async (username, email, sifre) => {

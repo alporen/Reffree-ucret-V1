@@ -4,10 +4,11 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Toaster } from 'sonner';
 import AppShell from './components/AppShell';
 import RequireAuth from './components/RequireAuth';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { DUR } from './lib/motion';
 import { readMatches } from './lib/matches';
+import { useSeason } from './lib/season';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
@@ -38,10 +39,13 @@ function PageFade({ children }: { children: React.ReactNode }) {
 }
 
 function Korumali({ children }: { children: React.ReactNode }) {
+  const { session } = useAuth();
+  const { sezonId, yukleniyor: sezonYukleniyor } = useSeason();
   const [toplam, setToplam] = useState<number | undefined>(undefined);
   useEffect(() => {
-    readMatches().then(({ data }) => setToplam(data.reduce((a, m) => a + m.total, 0)));
-  }, []);
+    if (!session || sezonYukleniyor) return;
+    readMatches(sezonId ?? undefined).then(({ data }) => setToplam(data.reduce((a, m) => a + m.total, 0)));
+  }, [session, sezonId, sezonYukleniyor]);
   return (
     <RequireAuth>
       <AppShell toplam={toplam}>

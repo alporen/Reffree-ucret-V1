@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { AlertCircle, CalendarDays, CircleDollarSign, Trophy } from 'lucide-react';
 import { readMatches } from '../lib/matches';
+import { useSeason } from '../lib/season';
 import { useAuth } from '../context/AuthContext';
 import { monthName, tl } from '../lib/format';
 import { ROLE_LABELS } from '../lib/rates';
@@ -10,18 +11,22 @@ import { DUR } from '../lib/motion';
 
 export default function DashboardPage() {
   const { profile, configError } = useAuth();
+  const { sezonId, yukleniyor: sezonYukleniyor } = useSeason();
   const navigate = useNavigate();
   const [matches, setMatches] = useState<Awaited<ReturnType<typeof readMatches>>['data']>([]);
   const [loading, setLoading] = useState(true);
   const [hata, setHata] = useState<string | null>(null);
 
   useEffect(() => {
-    readMatches().then(({ data, error }) => {
+    if (sezonYukleniyor) return;
+    setLoading(true);
+    setHata(null);
+    readMatches(sezonId ?? undefined).then(({ data, error }) => {
       if (error) setHata(error);
       setMatches(data);
       setLoading(false);
     });
-  }, []);
+  }, [sezonId, sezonYukleniyor]);
 
   const stats = useMemo(() => {
     const toplam = matches.reduce((a, m) => a + m.total, 0);

@@ -26,7 +26,19 @@ export function useSeason() {
     readSeasons().then(({ data }) => {
       setSeasons(data);
       const kayitli = okuKayitliSezon();
-      setSezonId((mevcut) => mevcut ?? kayitli ?? data[0]?.id ?? null);
+      setSezonId((mevcut) => {
+        const aday = mevcut ?? kayitli;
+        if (aday != null && data.some((s) => s.id === aday)) return aday;
+        const ilk = data[0]?.id ?? null;
+        if (ilk != null) {
+          try {
+            localStorage.setItem(SEASON_KEY, String(ilk));
+          } catch {
+            /* yok say */
+          }
+        }
+        return ilk;
+      });
       setYukleniyor(false);
     });
 

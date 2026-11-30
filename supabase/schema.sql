@@ -86,45 +86,20 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function private.handle_new_user();
 
--- ============ KULLANICI ADI → E-POSTA (özel şemada, dar yetkili) ============
-create or replace function private.get_email_by_username(p_username text)
-returns text
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  result_email text;
-begin
-  select u.email into result_email
-  from auth.users u
-  join public.profiles p on p.id = u.id
-  where lower(p.username) = lower(trim(p_username))
-  limit 1;
-  return result_email;
-end;
-$$;
-
--- public API çağrılabilir sarmalayıcı: yalnız giriş için e-posta döner, başka hiçbir şey değil
-create or replace function public.get_email_by_username(p_username text)
-returns text
-language sql
-security invoker
-stable
-set search_path = ''
-as $$
-  select private.get_email_by_username(p_username);
-$$;
-
-revoke all on function public.get_email_by_username(text) from public;
-grant execute on function public.get_email_by_username(text) to anon, authenticated;
+-- ============ KULLANICI ADI İLE GİRİŞ ============
+-- Kullanıcı adı → e-posta çözümlemesi güvenlik gereği istemciye (RPC) açılmaz;
+-- supabase/functions/login-with-username Edge Function içinde sunucu tarafında yapılır.
+drop function if exists public.get_email_by_username(text);
+drop function if exists private.get_email_by_username(text);
 
 -- ============ GRANT (Data API katmanı) ============
--- RLS zaten satır düzeyini kısıtlıyor; buradaki grant tablo erişimini açar.
-grant usage on schema public to anon, authenticated;
-grant select on public.seasons, public.fee_categories, public.travel_bands to anon, authenticated;
+-- RLS zaten satır düzeyini kısıtlıyor; buradaki grant tablo erişimini en dar yetkiyle açar.
+grant usage on schema public to authenticated;
+revoke select on public.seasons, public.fee_categories, public.travel_bands from anon;
+grant select on public.seasons, public.fee_categories, public.travel_bands to authenticated;
 grant select, insert, update, delete on public.matches to authenticated;
-grant select, update on public.profiles to authenticated;
+revoke update on public.profiles from authenticated;
+grant select, update (username) on public.profiles to authenticated;
 grant usage, select on sequence public.seasons_id_seq, public.fee_categories_id_seq, public.travel_bands_id_seq to authenticated;
 
 -- ============ RLS ============
@@ -134,13 +109,18 @@ alter table public.fee_categories enable row level security;
 alter table public.travel_bands   enable row level security;
 alter table public.matches        enable row level security;
 
--- profiles: yalnız kendi satırı
+-- profiles: yalnız kendi satırı, is_admin değiştirilemez
 drop policy if exists profiles_self_select on public.profiles;
 create policy profiles_self_select on public.profiles
   for select to authenticated using ( (select auth.uid()) = id );
 drop policy if exists profiles_self_update on public.profiles;
 create policy profiles_self_update on public.profiles
-  for update to authenticated using ( (select auth.uid()) = id ) with check ( (select auth.uid()) = id );
+  for update to authenticated
+  using ( (select auth.uid()) = id )
+  with check (
+    (select auth.uid()) = id
+    and is_admin = (select p.is_admin from public.profiles p where p.id = (select auth.uid()))
+  );
 
 -- seasons / fee_categories / travel_bands: herkes okur, yalnız admin değiştirir
 drop policy if exists seasons_read on public.seasons;

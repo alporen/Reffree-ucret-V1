@@ -72,6 +72,37 @@ export async function readMatches(seasonId?: number): Promise<{ data: MatchRow[]
   return { data: rows, error: null };
 }
 
+export async function readMatchById(id: string): Promise<{ data: MatchRow | null; error: string | null }> {
+  if (!supabaseConfigured) return { data: null, error: 'Supabase yapılandırılmamış.' };
+  const { data: r, error } = await supabase
+    .from('matches')
+    .select('id, match_date, role, venue, second_same_day, season_id, category_id, match_fee, harcirah, travel_fee, travel_band_id, created_at, fee_categories!inner(label)')
+    .eq('id', id)
+    .maybeSingle();
+  if (error) return { data: null, error: error.message };
+  if (!r) return { data: null, error: null };
+  const rec = r as any;
+  return {
+    data: {
+      id: rec.id,
+      match_date: rec.match_date,
+      role: rec.role,
+      venue: rec.venue,
+      second_same_day: rec.second_same_day,
+      season_id: rec.season_id,
+      category_id: rec.category_id,
+      category_label: rec.fee_categories?.label ?? '',
+      match_fee: Number(rec.match_fee),
+      harcirah: Number(rec.harcirah),
+      travel_fee: Number(rec.travel_fee),
+      travel_band_id: rec.travel_band_id,
+      total: Number(rec.match_fee) + Number(rec.harcirah) + Number(rec.travel_fee),
+      created_at: rec.created_at,
+    },
+    error: null,
+  };
+}
+
 export async function insertMatch(input: MatchInput) {
   const { data: userData, error: authError } = await supabase.auth.getUser();
   if (authError || !userData.user) return { error: authError?.message ?? 'Oturum bulunamadı. Tekrar giriş yapın.' };

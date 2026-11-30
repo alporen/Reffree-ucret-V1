@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { categoricalFor } from '../lib/chartColors';
 import { readMatches } from '../lib/matches';
+import { useSeason } from '../lib/season';
 import { monthName, tl } from '../lib/format';
 import type { MatchRow } from '../lib/types';
 
@@ -13,6 +14,7 @@ const KategoriChart = lazy(() => import('../components/KategoriChart'));
 export default function StatsPage() {
   const navigate = useNavigate();
   const { session } = useAuth();
+  const { sezonId, yukleniyor: sezonYukleniyor } = useSeason();
   const { tema } = useTheme();
   const COLORS = categoricalFor(tema);
   const [matches, setMatches] = useState<MatchRow[]>([]);
@@ -20,16 +22,19 @@ export default function StatsPage() {
   const [hata, setHata] = useState<string | null>(null);
 
   useEffect(() => {
+    if (sezonYukleniyor) return;
     if (!session) {
       setLoading(false);
       return;
     }
-    readMatches().then(({ data, error }) => {
+    setLoading(true);
+    setHata(null);
+    readMatches(sezonId ?? undefined).then(({ data, error }) => {
       if (error) setHata(error);
       setMatches(data);
       setLoading(false);
     });
-  }, [session]);
+  }, [session, sezonId, sezonYukleniyor]);
 
   const aylikVeri = useMemo(() => {
     const map = new Map<string, { key: string; ay: string; toplam: number }>();

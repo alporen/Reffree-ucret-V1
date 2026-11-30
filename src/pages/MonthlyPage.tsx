@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronRight, Printer, FileSpreadsheet, Pencil, Trash2, X, CalendarRange } from 'lucide-react';
 import { readMatches, deleteMatch, groupMatchesByMonth } from '../lib/matches';
+import { useSeason } from '../lib/season';
 import { monthName, tl } from '../lib/format';
 import { ROLE_LABELS } from '../lib/rates';
 import { useAuth } from '../context/AuthContext';
@@ -12,6 +13,7 @@ import type { MatchRow } from '../lib/types';
 export default function MonthlyPage() {
   const navigate = useNavigate();
   const { session, loading: authLoading, configError } = useAuth();
+  const { sezonId, yukleniyor: sezonYukleniyor } = useSeason();
   const [matches, setMatches] = useState<MatchRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [hata, setHata] = useState<string | null>(null);
@@ -20,18 +22,21 @@ export default function MonthlyPage() {
   const [silmeOnayId, setSilmeOnayId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (authLoading) return;
+    if (authLoading || sezonYukleniyor) return;
     if (!session) {
       setMatches([]);
       setLoading(false);
       return;
     }
-    readMatches().then(({ data, error }) => {
+    setLoading(true);
+    setHata(null);
+    setAcikAy(null);
+    readMatches(sezonId ?? undefined).then(({ data, error }) => {
       if (error) setHata(error);
       setMatches(data);
       setLoading(false);
     });
-  }, [session, authLoading]);
+  }, [session, authLoading, sezonId, sezonYukleniyor]);
 
   const ayliklar = useMemo(() => groupMatchesByMonth(matches), [matches]);
   const genelToplam = useMemo(() => matches.reduce((a, m) => a + m.total, 0), [matches]);
@@ -60,7 +65,7 @@ export default function MonthlyPage() {
     setSiliniyorId(null);
     setSilmeOnayId(null);
     if (error) return setHata(error);
-    const { data } = await readMatches();
+    const { data } = await readMatches(sezonId ?? undefined);
     setMatches(data);
   }
 
