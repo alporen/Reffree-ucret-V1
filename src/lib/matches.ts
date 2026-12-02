@@ -22,6 +22,7 @@ export interface MatchInput {
   travel_fee: number;
   harcirah: number;
   match_fee: number;
+  note: string | null;
 }
 
 export async function readSeasons(): Promise<{ data: Season[]; error: string | null }> {
@@ -55,7 +56,7 @@ export async function readMatches(seasonId?: number): Promise<{ data: MatchRow[]
   if (!supabaseConfigured) return { data: [], error: 'Supabase yapılandırılmamış.' };
   let q = supabase
     .from('matches')
-    .select('id, match_date, role, venue, second_same_day, season_id, category_id, match_fee, harcirah, travel_fee, travel_band_id, created_at, fee_categories!inner(label)')
+    .select('id, match_date, role, venue, second_same_day, season_id, category_id, match_fee, harcirah, travel_fee, travel_band_id, note, created_at, fee_categories!inner(label)')
     .order('match_date', { ascending: false })
     .order('created_at', { ascending: false });
   if (seasonId) q = q.eq('season_id', seasonId);
@@ -74,6 +75,7 @@ export async function readMatches(seasonId?: number): Promise<{ data: MatchRow[]
     harcirah: Number(r.harcirah),
     travel_fee: Number(r.travel_fee),
     travel_band_id: r.travel_band_id,
+    note: r.note ?? null,
     total: Number(r.match_fee) + Number(r.harcirah) + Number(r.travel_fee),
     created_at: r.created_at,
   }));
@@ -84,7 +86,7 @@ export async function readMatchById(id: string): Promise<{ data: MatchRow | null
   if (!supabaseConfigured) return { data: null, error: 'Supabase yapılandırılmamış.' };
   const { data: r, error } = await supabase
     .from('matches')
-    .select('id, match_date, role, venue, second_same_day, season_id, category_id, match_fee, harcirah, travel_fee, travel_band_id, created_at, fee_categories!inner(label)')
+    .select('id, match_date, role, venue, second_same_day, season_id, category_id, match_fee, harcirah, travel_fee, travel_band_id, note, created_at, fee_categories!inner(label)')
     .eq('id', id)
     .maybeSingle();
   if (error) return { data: null, error: error.message };
@@ -104,6 +106,7 @@ export async function readMatchById(id: string): Promise<{ data: MatchRow | null
       harcirah: Number(rec.harcirah),
       travel_fee: Number(rec.travel_fee),
       travel_band_id: rec.travel_band_id,
+      note: rec.note ?? null,
       total: Number(rec.match_fee) + Number(rec.harcirah) + Number(rec.travel_fee),
       created_at: rec.created_at,
     },

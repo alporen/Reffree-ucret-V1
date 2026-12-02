@@ -47,8 +47,7 @@
 
 html, body, #root { height: 100%; }
 
-/* Mobilde çift dokunma/iki parmakla yakınlaştırmayı da kapat (iOS Safari viewport'u yok sayar).
-   Yatay kaydırmalı tablo kendi pan'ını alır. */
+/* Çift dokunmada gecikmeyi kapat; erişilebilirlik için pinch-zoom açık kalır. */
 html, body {
   touch-action: manipulation;
   overscroll-behavior: none;
@@ -83,9 +82,12 @@ body {
   color: var(--text);
   border-radius: 10px;
   padding: 0.65rem 0.75rem;
-  font-size: 0.875rem;
+  font-size: 1rem; /* Mobilde iOS Safari otomatik input zoom'unu engeller */
   outline: none;
   transition: border-color 0.15s, box-shadow 0.15s;
+}
+@media (min-width: 768px) {
+  .input { font-size: 0.875rem; }
 }
 .input::placeholder { color: var(--muted-2); }
 .input:focus { border-color: var(--green); box-shadow: 0 0 0 3px var(--green-soft); }

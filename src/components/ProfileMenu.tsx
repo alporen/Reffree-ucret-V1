@@ -147,6 +147,11 @@ export default function ProfileMenu({ variant = 'sidebar', children }: { variant
             <button role="menuitem" onClick={() => navigate('/ayarlar')} className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm text-[var(--text)] hover:bg-[var(--panel-2)]">
               <Settings2 size={16} className="text-[var(--muted)]" /> Ayarlar
             </button>
+            {profile?.is_admin && (
+              <button role="menuitem" onClick={() => navigate('/admin')} className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm text-[var(--gold)] hover:bg-[var(--panel-2)]">
+                <Shield size={16} /> Yönetici paneli
+              </button>
+            )}
 
             <div className="my-3 border-t border-[var(--border)]" />
 

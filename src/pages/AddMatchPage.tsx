@@ -75,6 +75,7 @@ export default function AddMatchPage() {
       travel_band_id: '',
       travel_fee: '0',
       harcirah: '0',
+      note: '',
     },
   });
 
@@ -152,6 +153,7 @@ export default function AddMatchPage() {
         travel_band_id: bandStr,
         travel_fee: String(m.travel_fee),
         harcirah: String(m.harcirah),
+        note: m.note ?? '',
       });
       setEditYuklendi(true);
     });
@@ -168,6 +170,15 @@ export default function AddMatchPage() {
     setValue('travel_fee', String(resolveTravelFee(selectedBand)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [travelBandId, secondSameDay, editYuklendi, selectedBand]);
+
+  // 4. hakem ücreti 0 olan kategorilerde (ör. Futsal İl) 4. hakem seçilmesini önle
+  const fourthUnavailable = Boolean(selectedCategory && selectedCategory.fourth <= 0);
+  useEffect(() => {
+    if (fourthUnavailable && role === 'fourth') {
+      setValue('role', 'referee');
+      toast.info('Bu kategoride 4. hakem görevi yok; görev Hakem olarak güncellendi.');
+    }
+  }, [fourthUnavailable, role, setValue]);
 
   // Harcırahı otomatik hesapla (düzenlenebilir) — düzenleme açılışında kayıtlı tutarı ezme
   const base = selectedCategory ? matchFeeFor(selectedCategory, role) : 0;
@@ -208,6 +219,7 @@ export default function AddMatchPage() {
         travel_fee: values.second_same_day ? 0 : Number(values.travel_fee) || 0,
         harcirah: Number(values.harcirah) || 0,
         match_fee: matchFeeFor(selectedCategory, values.role),
+        note: values.note.trim() || null,
       };
       const { error } = editId ? await updateMatch(editId, payload) : await insertMatch(payload);
       if (error) {
@@ -226,7 +238,7 @@ export default function AddMatchPage() {
 
   return (
     <div className="mx-auto max-w-5xl">
-      <button onClick={() => navigate(-1)} className="no-print mb-3 flex items-center gap-2 text-sm text-[var(--muted)] hover:text-[var(--text)]">
+      <button type="button" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))} className="no-print mb-3 flex items-center gap-2 text-sm text-[var(--muted)] hover:text-[var(--text)]">
         <ArrowLeft size={16} /> Geri
       </button>
 
@@ -259,7 +271,11 @@ export default function AddMatchPage() {
           <div>
             <label htmlFor="gorev" className="label">Görev</label>
             <select id="gorev" className="input" {...register('role')}>
-              {Object.entries(ROLE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              {Object.entries(ROLE_LABELS).map(([k, v]) => (
+                <option key={k} value={k} disabled={k === 'fourth' && fourthUnavailable}>
+                  {k === 'fourth' && fourthUnavailable ? `${v} (Bu kategoride yok)` : v}
+                </option>
+              ))}
             </select>
           </div>
           <div className="flex flex-col justify-end">
@@ -310,6 +326,18 @@ export default function AddMatchPage() {
               </select>
             </div>
           )}
+          <div className="md:col-span-4">
+            <label htmlFor="not" className="label">Not (isteğe bağlı)</label>
+            <input
+              id="not"
+              type="text"
+              maxLength={250}
+              className="input"
+              placeholder="Ör. Takımlar, saha adı veya kısa açıklama"
+              {...register('note')}
+            />
+            {errors.note && <p className="mt-1 text-[11px] text-[var(--red)]">{errors.note.message}</p>}
+          </div>
         </div>
 
         <div className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--border)] sm:grid-cols-4">

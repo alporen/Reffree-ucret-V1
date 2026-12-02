@@ -13,6 +13,7 @@ export const matchSchema = z.object({
   travel_band_id: z.string(), // "" = yol ücreti yok
   travel_fee: z.string().refine((v) => v !== '' && !isNaN(Number(v)) && Number(v) >= 0, { message: 'Yol ücreti 0 veya daha büyük olmalı' }),
   harcirah: z.string().refine((v) => v !== '' && !isNaN(Number(v)) && Number(v) >= 0, { message: 'Harcırah 0 veya daha büyük olmalı' }),
+  note: z.string().max(250, 'Not en fazla 250 karakter olabilir'),
 });
 
 export type MatchFormValues = z.infer<typeof matchSchema>;

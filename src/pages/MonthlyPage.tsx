@@ -44,9 +44,12 @@ export default function MonthlyPage() {
   const secili = acikAy ? ayliklar.find((a) => a.key === acikAy) ?? null : null;
   const modalAcik = Boolean(session && secili);
 
-  // Escape ile kapat + arka plan kaydırmayı kilitle
+  // Escape ile kapat + arka plan kaydırmayı kilitle + onay durumunu sıfırla
   useEffect(() => {
-    if (!modalAcik) return;
+    if (!modalAcik) {
+      setSilmeOnayId(null);
+      return;
+    }
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setAcikAy(null);
     };
@@ -88,6 +91,7 @@ export default function MonthlyPage() {
         { value: 'Yol', fontWeight: 'bold' as const },
         { value: 'Harcırah', fontWeight: 'bold' as const },
         { value: 'Toplam', fontWeight: 'bold' as const },
+        { value: 'Not', fontWeight: 'bold' as const },
       ];
 
       const dataRows = matchesNow.map((m) => [
@@ -98,6 +102,7 @@ export default function MonthlyPage() {
         { type: Number, value: m.travel_fee, format: TL_FORMAT },
         { type: Number, value: m.harcirah, format: TL_FORMAT },
         { type: Number, value: m.total, format: TL_FORMAT },
+        { type: String, value: m.note ?? '' },
       ]);
 
       const totalRow = [
@@ -108,6 +113,7 @@ export default function MonthlyPage() {
         { type: Number, value: matchesNow.reduce((a, m) => a + m.travel_fee, 0), format: TL_FORMAT, fontWeight: 'bold' as const },
         { type: Number, value: matchesNow.reduce((a, m) => a + m.harcirah, 0), format: TL_FORMAT, fontWeight: 'bold' as const },
         { type: Number, value: totalNow, format: TL_FORMAT, fontWeight: 'bold' as const },
+        { value: '' },
       ];
 
       await writeXlsxFile([headerRow, ...dataRows, totalRow], {
@@ -120,6 +126,7 @@ export default function MonthlyPage() {
           { width: 14 },
           { width: 14 },
           { width: 16 },
+          { width: 28 },
         ],
       }).toFile(`${year}-${String(month).padStart(2, '0')}-aylik-tablo.xlsx`);
     } catch (err) {
@@ -235,7 +242,66 @@ export default function MonthlyPage() {
               </div>
 
               <div className="overflow-auto">
-                <table className="w-full text-sm">
+                {/* Mobil kart görünümü (yazdırmada gizli) */}
+                <div className="no-print flex flex-col gap-3 p-4 md:hidden">
+                  {secili.matches.map((m) => (
+                    <div key={m.id} className="rounded-xl border border-[var(--border)] bg-[var(--panel-2)] p-3.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold text-[var(--muted)]">{new Date(m.match_date + 'T00:00:00').toLocaleDateString('tr-TR')}</div>
+                          <div className="mt-0.5 font-semibold leading-snug">{m.category_label}</div>
+                          {m.note && <div className="mt-1 text-xs text-[var(--muted)]">{m.note}</div>}
+                        </div>
+                        <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[var(--green)] bg-[var(--green-soft)] px-2 py-0.5 text-[10px] font-bold uppercase text-[var(--green)]">
+                          {ROLE_LABELS[m.role]}
+                        </span>
+                      </div>
+                      <div className="mt-3 grid grid-cols-3 gap-2 rounded-lg bg-[var(--panel)] p-2.5 text-xs">
+                        <div>
+                          <div className="text-[10px] text-[var(--muted)]">Maç</div>
+                          <div className="font-medium">{tl(m.match_fee)}</div>
+                        </div>
+                        <div>
+                          <div className="text-[10px] text-[var(--muted)]">Yol</div>
+                          <div className="font-medium">{tl(m.travel_fee)}</div>
+                        </div>
+                        <div>
+                          <div className="text-[10px] text-[var(--muted)]">Harcırah</div>
+                          <div className="font-medium">{tl(m.harcirah)}</div>
+                        </div>
+                      </div>
+                      <div className="mt-3 flex items-center justify-between gap-2 border-t border-[var(--border)] pt-2.5">
+                        <div className="text-sm font-bold text-[var(--green)]">{tl(m.total)}</div>
+                        <div className="flex items-center gap-2">
+                          <button onClick={() => navigate('/mac-ekle?id=' + m.id)} className="flex items-center gap-1 rounded-lg border border-[var(--border-2)] px-2.5 py-1.5 text-xs text-[var(--blue)] hover:border-[var(--blue)]"><Pencil size={12} /> Düzenle</button>
+                          {silmeOnayId === m.id ? (
+                            <>
+                              <button onClick={() => onDelete(m.id)} disabled={siliniyorId === m.id} className="flex items-center gap-1 rounded-lg border border-[var(--red)] bg-[color:rgba(255,107,94,0.12)] px-2.5 py-1.5 text-xs font-semibold text-[var(--red)]">{siliniyorId === m.id ? 'Siliniyor…' : 'Onayla'}</button>
+                              <button onClick={() => setSilmeOnayId(null)} className="rounded-lg px-2 py-1.5 text-xs text-[var(--muted)]">Vazgeç</button>
+                            </>
+                          ) : (
+                            <button onClick={() => setSilmeOnayId(m.id)} className="flex items-center gap-1 rounded-lg border border-[var(--red)] px-2.5 py-1.5 text-xs text-[var(--red)] hover:bg-[color:rgba(255,107,94,0.1)]"><Trash2 size={12} /> Sil</button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                  {/* Mobil aylık toplam özeti */}
+                  <div className="rounded-xl border border-[var(--border-2)] bg-[color:rgba(255,107,94,0.06)] p-3.5 text-xs">
+                    <div className="flex items-center justify-between font-bold text-[var(--red)]">
+                      <span className="uppercase">Aylık Toplam</span>
+                      <span className="text-base">{tl(secili.total)}</span>
+                    </div>
+                    <div className="mt-2 grid grid-cols-3 gap-2 text-[var(--muted)]">
+                      <div>Maç: <span className="font-semibold text-[var(--text)]">{tl(secili.matches.reduce((a, m) => a + m.match_fee, 0))}</span></div>
+                      <div>Yol: <span className="font-semibold text-[var(--text)]">{tl(secili.matches.reduce((a, m) => a + m.travel_fee, 0))}</span></div>
+                      <div>Harcırah: <span className="font-semibold text-[var(--text)]">{tl(secili.matches.reduce((a, m) => a + m.harcirah, 0))}</span></div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Masaüstü & yazdırma tablo görünümü */}
+                <table className="hidden w-full text-sm md:table print:table">
                   <thead className="sticky top-0 z-[1] text-left text-[10px] uppercase tracking-wide text-[var(--muted)]">
                     <tr className="bg-[var(--panel)]"><th className="px-5 py-3">Tarih</th><th className="px-5 py-3">Maç türü</th><th className="px-5 py-3">Görev</th><th className="px-5 py-3">Maç ücreti</th><th className="px-5 py-3">Yol</th><th className="px-5 py-3">Harcırah</th><th className="px-5 py-3">Toplam</th><th className="px-5 py-3 no-print">İşlem</th></tr>
                   </thead>
@@ -243,7 +309,10 @@ export default function MonthlyPage() {
                     {secili.matches.map((m) => (
                       <tr key={m.id} className="border-t border-[var(--border)]">
                         <td className="px-5 py-3 align-middle font-semibold">{new Date(m.match_date + 'T00:00:00').toLocaleDateString('tr-TR')}</td>
-                        <td className="px-5 py-3 align-middle">{m.category_label}</td>
+                        <td className="px-5 py-3 align-middle">
+                          <div>{m.category_label}</div>
+                          {m.note && <div className="mt-0.5 text-xs text-[var(--muted)]">{m.note}</div>}
+                        </td>
                         <td className="px-5 py-3 align-middle"><span className="inline-flex items-center whitespace-nowrap rounded-full border border-[var(--green)] bg-[var(--green-soft)] px-2 py-0.5 text-[10px] font-bold uppercase text-[var(--green)]">{ROLE_LABELS[m.role]}</span></td>
                         <td className="px-5 py-3 align-middle">{tl(m.match_fee)}</td>
                         <td className="px-5 py-3 align-middle">{tl(m.travel_fee)}</td>

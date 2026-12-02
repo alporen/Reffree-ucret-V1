@@ -117,20 +117,22 @@ export default function DashboardPage() {
             <Link to="/mac-ekle" className="btn-primary mt-4 inline-flex">İlk maçı ekleyin</Link>
           </div>
         ) : (
-          <table className="w-full text-sm">
-            <thead className="text-left text-[11px] uppercase tracking-wide text-[var(--muted)]">
-              <tr><th className="px-5 py-3">Tarih</th><th className="px-5 py-3">Maç türü</th><th className="px-5 py-3">Görevi</th></tr>
-            </thead>
-            <tbody>
-              {stats.topMatches.map((m) => (
-                <tr key={m.id} className="border-t border-[var(--border)]">
-                  <td className="px-5 py-3 font-semibold">{new Date(m.match_date + 'T00:00:00').toLocaleDateString('tr-TR')}</td>
-                  <td className="px-5 py-3">{m.category_label}</td>
-                  <td className="px-5 py-3">{ROLE_LABELS[m.role]}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="text-left text-[11px] uppercase tracking-wide text-[var(--muted)]">
+                <tr><th className="px-5 py-3">Tarih</th><th className="px-5 py-3">Maç türü</th><th className="px-5 py-3">Görevi</th></tr>
+              </thead>
+              <tbody>
+                {stats.topMatches.map((m) => (
+                  <tr key={m.id} className="border-t border-[var(--border)]">
+                    <td className="whitespace-nowrap px-5 py-3 font-semibold">{new Date(m.match_date + 'T00:00:00').toLocaleDateString('tr-TR')}</td>
+                    <td className="px-5 py-3">{m.category_label}</td>
+                    <td className="whitespace-nowrap px-5 py-3">{ROLE_LABELS[m.role]}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </motion.section>
 

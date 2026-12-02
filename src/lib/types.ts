@@ -20,6 +20,7 @@ export interface MatchRow {
   harcirah: number;
   travel_fee: number;
   travel_band_id: number | null;
+  note: string | null;
   total: number;              // match_fee + harcirah + travel_fee
   created_at: string;
 }

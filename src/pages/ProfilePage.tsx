@@ -17,7 +17,7 @@ export default function ProfilePage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <button onClick={() => navigate(-1)} className="no-print mb-3 flex items-center gap-2 text-sm text-[var(--muted)] hover:text-[var(--text)]">
+      <button onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))} className="no-print mb-3 flex items-center gap-2 text-sm text-[var(--muted)] hover:text-[var(--text)]">
         <ArrowLeft size={16} /> Geri
       </button>
 

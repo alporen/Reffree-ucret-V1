@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Toaster } from 'sonner';
@@ -9,17 +9,26 @@ import { ThemeProvider } from './context/ThemeContext';
 import { DUR } from './lib/motion';
 import { MATCHES_CHANGED_EVENT, readMatches } from './lib/matches';
 import { useSeason } from './lib/season';
-import LoginPage from './pages/LoginPage';
-import RegisterPage from './pages/RegisterPage';
-import ResetPasswordPage from './pages/ResetPasswordPage';
-import UpdatePasswordPage from './pages/UpdatePasswordPage';
-import DashboardPage from './pages/DashboardPage';
-import AddMatchPage from './pages/AddMatchPage';
-import MonthlyPage from './pages/MonthlyPage';
-import StatsPage from './pages/StatsPage';
-import SettingsPage from './pages/SettingsPage';
-import ProfilePage from './pages/ProfilePage';
-import AdminPage from './pages/AdminPage';
+
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const RegisterPage = lazy(() => import('./pages/RegisterPage'));
+const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'));
+const UpdatePasswordPage = lazy(() => import('./pages/UpdatePasswordPage'));
+const DashboardPage = lazy(() => import('./pages/DashboardPage'));
+const AddMatchPage = lazy(() => import('./pages/AddMatchPage'));
+const MonthlyPage = lazy(() => import('./pages/MonthlyPage'));
+const StatsPage = lazy(() => import('./pages/StatsPage'));
+const SettingsPage = lazy(() => import('./pages/SettingsPage'));
+const ProfilePage = lazy(() => import('./pages/ProfilePage'));
+const AdminPage = lazy(() => import('./pages/AdminPage'));
+
+function PageLoader() {
+  return (
+    <div className="flex min-h-[40vh] items-center justify-center text-sm text-[var(--muted)]">
+      Yükleniyor…
+    </div>
+  );
+}
 
 function useIsMobile() {
   const [mobile, setMobile] = useState(() =>
@@ -75,7 +84,9 @@ function KorumaliShell() {
   return (
     <AppShell toplam={toplam}>
       <PageFade>
-        <Outlet />
+        <Suspense fallback={<PageLoader />}>
+          <Outlet />
+        </Suspense>
       </PageFade>
     </AppShell>
   );
@@ -105,22 +116,24 @@ export default function App() {
     <ThemeProvider>
       <AuthProvider>
         <BrowserRouter>
-          <Routes>
-            <Route path="/giris" element={<LoginPage />} />
-            <Route path="/kayit" element={<RegisterPage />} />
-            <Route path="/sifre-sifirla" element={<ResetPasswordPage />} />
-            <Route path="/sifre-yenile" element={<UpdatePasswordPage />} />
-            <Route element={<KorumaliLayout />}>
-              <Route path="/" element={<DashboardPage />} />
-              <Route path="/mac-ekle" element={<AddMatchPage />} />
-              <Route path="/aylik-tablo" element={<MonthlyPage />} />
-              <Route path="/istatistikler" element={<StatsPage />} />
-              <Route path="/ayarlar" element={<SettingsPage />} />
-              <Route path="/profil" element={<ProfilePage />} />
-              <Route path="/admin" element={<AdminPage />} />
-            </Route>
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+          <Suspense fallback={<PageLoader />}>
+            <Routes>
+              <Route path="/giris" element={<LoginPage />} />
+              <Route path="/kayit" element={<RegisterPage />} />
+              <Route path="/sifre-sifirla" element={<ResetPasswordPage />} />
+              <Route path="/sifre-yenile" element={<UpdatePasswordPage />} />
+              <Route element={<KorumaliLayout />}>
+                <Route path="/" element={<DashboardPage />} />
+                <Route path="/mac-ekle" element={<AddMatchPage />} />
+                <Route path="/aylik-tablo" element={<MonthlyPage />} />
+                <Route path="/istatistikler" element={<StatsPage />} />
+                <Route path="/ayarlar" element={<SettingsPage />} />
+                <Route path="/profil" element={<ProfilePage />} />
+                <Route path="/admin" element={<AdminPage />} />
+              </Route>
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
           <AppToaster />
         </BrowserRouter>
       </AuthProvider>

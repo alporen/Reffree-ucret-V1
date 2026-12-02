@@ -1,11 +1,12 @@
-import { NavLink, useNavigate } from 'react-router-dom';
-import { ChevronRight, Handshake, ListChecks, BarChart3, Settings, PlusCircle } from 'lucide-react';
+import { NavLink } from 'react-router-dom';
+import { ChevronRight, Handshake, Home, ListChecks, BarChart3, Settings, PlusCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { tl } from '../lib/format';
 import { cn } from '../lib/cn';
 import ProfileMenu from './ProfileMenu';
 
 const NAV = [
+  { to: '/', label: 'Ana Sayfa', icon: Home },
   { to: '/mac-ekle', label: 'Maç Ekle', icon: PlusCircle },
   { to: '/aylik-tablo', label: 'Aylık Tablo', icon: ListChecks },
   { to: '/istatistikler', label: 'İstatistikler', icon: BarChart3 },
@@ -13,7 +14,6 @@ const NAV = [
 
 function SidebarContent({ toplam }: { toplam?: number }) {
   const { configError } = useAuth();
-  const navigate = useNavigate();
   return (
     <aside className="no-print flex h-full w-full flex-col border-r border-[var(--border)] bg-[var(--bg-2)] px-5 py-6 md:w-64">
       {/* Logo — tıklayınca Ana Sayfa */}
@@ -41,10 +41,10 @@ function SidebarContent({ toplam }: { toplam?: number }) {
       </nav>
 
       <div className="mt-auto flex flex-col gap-2 pt-6">
-        <button onClick={() => navigate('/ayarlar')} className="sidebar-item w-full justify-between text-left">
+        <NavLink to="/ayarlar" className={({ isActive }) => cn('sidebar-item w-full justify-between text-left', isActive && 'active')}>
           <span className="flex items-center gap-3"><Settings size={18} /> Ayarlar</span>
           <ChevronRight size={16} />
-        </button>
+        </NavLink>
         {/* Genel toplam kazanç + profil sekmesi — profil, toplam yüklenmeden de görünür */}
         <div className="mt-1">
           <ProfileMenu variant="sidebar">
