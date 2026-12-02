@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { MailCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import AuthLayout from '../components/AuthLayout';
 
 export default function RegisterPage() {
-  const { kayitOl, configError } = useAuth();
+  const { kayitOl, session, loading, configError } = useAuth();
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [sifre, setSifre] = useState('');
@@ -13,6 +13,10 @@ export default function RegisterPage() {
   const [hata, setHata] = useState<string | null>(null);
   const [onayBekliyor, setOnayBekliyor] = useState(false);
   const [yukleniyor, setYukleniyor] = useState(false);
+
+  if (!loading && session && !onayBekliyor) {
+    return <Navigate to="/" replace />;
+  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -69,7 +73,7 @@ export default function RegisterPage() {
           <label htmlFor="email" className="label">E-posta</label>
           <input id="email" type="email" className="input" autoComplete="email" placeholder="ornek@ornek.com" value={email} onChange={(e) => setEmail(e.target.value)} />
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label htmlFor="sifre" className="label">Şifre</label>
             <input id="sifre" type="password" className="input" autoComplete="new-password" placeholder="En az 8 karakter" value={sifre} onChange={(e) => setSifre(e.target.value)} />

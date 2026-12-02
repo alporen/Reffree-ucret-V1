@@ -113,7 +113,7 @@ export default function DashboardPage() {
           <div className="p-8 text-center text-sm text-[var(--muted)]">Yükleniyor…</div>
         ) : stats.topMatches.length === 0 ? (
           <div className="p-10 text-center">
-            <p className="text-sm text-[var(--muted)]">Henüz maç eklenmediniz.</p>
+            <p className="text-sm text-[var(--muted)]">Henüz maç eklemediniz.</p>
             <Link to="/mac-ekle" className="btn-primary mt-4 inline-flex">İlk maçı ekleyin</Link>
           </div>
         ) : (

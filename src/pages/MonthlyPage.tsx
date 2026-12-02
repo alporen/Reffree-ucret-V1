@@ -344,7 +344,7 @@ export default function MonthlyPage() {
                   </tfoot>
                 </table>
               </div>
-              <p className="no-print border-t border-[var(--border)] p-4 text-[11px] text-[var(--muted-2)]">PDF için açıları yazdırma penceresinde “PDF olarak kaydet” seçeneğini kullanın.</p>
+              <p className="no-print border-t border-[var(--border)] p-4 text-[11px] text-[var(--muted-2)]">PDF için açılan yazdırma penceresinde “PDF olarak kaydet” seçeneğini kullanın.</p>
             </motion.section>
           </motion.div>
         )}

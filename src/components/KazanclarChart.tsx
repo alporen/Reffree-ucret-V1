@@ -44,7 +44,16 @@ export default function KazanclarChart({ data }: { data: { key: string; ay: stri
             border: { display: false },
             ticks: {
               color: chrome.muted,
-              callback: (v) => `${Math.round(Number(v) / 1000)} B`,
+              callback: (v) => {
+                const n = Number(v);
+                if (!Number.isFinite(n) || n === 0) return '0 ₺';
+                if (Math.abs(n) < 1000) return `${Math.round(n)} ₺`;
+                const k = n / 1000;
+                const metin = Number.isInteger(k)
+                  ? String(k)
+                  : k.toLocaleString('tr-TR', { maximumFractionDigits: 1 });
+                return `${metin} B`;
+              },
             },
           },
           y: {

@@ -1,13 +1,13 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 import AuthLayout from '../components/AuthLayout';
 import { supabase } from '../lib/supabase';
-import { turkceHata } from '../context/AuthContext';
-import { useAuth } from '../context/AuthContext';
+import { turkceHata, useAuth } from '../context/AuthContext';
 
 export default function UpdatePasswordPage() {
   const navigate = useNavigate();
-  const { configError } = useAuth();
+  const { session, loading, configError } = useAuth();
   const [sifre, setSifre] = useState('');
   const [sifre2, setSifre2] = useState('');
   const [hata, setHata] = useState<string | null>(null);
@@ -22,7 +22,25 @@ export default function UpdatePasswordPage() {
     const { error } = await supabase.auth.updateUser({ password: sifre });
     setYukleniyor(false);
     if (error) return setHata(turkceHata(error.message));
+    toast.success('Şifreniz güncellendi.');
     navigate('/', { replace: true });
+  }
+
+  if (!loading && !session) {
+    return (
+      <AuthLayout
+        title="Geçersiz veya süresi dolmuş bağlantı"
+        subtitle="Şifre yenilemek için e-postanıza gelen bağlantıya tıklamalısınız."
+        footer={<Link to="/giris" className="font-semibold text-[var(--green)] hover:underline">Giriş sayfasına dön</Link>}
+      >
+        <p className="text-sm text-[var(--muted)]">
+          Bu sayfa yalnızca şifre sıfırlama e-postasındaki bağlantıyla açılabilir. Yeni bir bağlantı isteyebilirsiniz.
+        </p>
+        <Link to="/sifre-sifirla" className="btn-primary mt-4 inline-flex w-full justify-center">
+          Yeni bağlantı iste
+        </Link>
+      </AuthLayout>
+    );
   }
 
   return (

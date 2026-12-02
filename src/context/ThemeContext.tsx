@@ -12,6 +12,8 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 function applyTema(t: Tema) {
   document.documentElement.setAttribute('data-tema', t);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', t === 'koyu' ? '#0a1622' : '#eef2f6');
   try {
     localStorage.setItem('hakem-tema', t);
   } catch {

@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'rea
 import { AnimatePresence, motion } from 'framer-motion';
 import { Toaster } from 'sonner';
 import AppShell from './components/AppShell';
+import ErrorBoundary from './components/ErrorBoundary';
 import RequireAuth from './components/RequireAuth';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
@@ -113,30 +114,32 @@ function AppToaster() {
 
 export default function App() {
   return (
-    <ThemeProvider>
-      <AuthProvider>
-        <BrowserRouter>
-          <Suspense fallback={<PageLoader />}>
-            <Routes>
-              <Route path="/giris" element={<LoginPage />} />
-              <Route path="/kayit" element={<RegisterPage />} />
-              <Route path="/sifre-sifirla" element={<ResetPasswordPage />} />
-              <Route path="/sifre-yenile" element={<UpdatePasswordPage />} />
-              <Route element={<KorumaliLayout />}>
-                <Route path="/" element={<DashboardPage />} />
-                <Route path="/mac-ekle" element={<AddMatchPage />} />
-                <Route path="/aylik-tablo" element={<MonthlyPage />} />
-                <Route path="/istatistikler" element={<StatsPage />} />
-                <Route path="/ayarlar" element={<SettingsPage />} />
-                <Route path="/profil" element={<ProfilePage />} />
-                <Route path="/admin" element={<AdminPage />} />
-              </Route>
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-          </Suspense>
-          <AppToaster />
-        </BrowserRouter>
-      </AuthProvider>
-    </ThemeProvider>
+    <ErrorBoundary>
+      <ThemeProvider>
+        <AuthProvider>
+          <BrowserRouter>
+            <Suspense fallback={<PageLoader />}>
+              <Routes>
+                <Route path="/giris" element={<LoginPage />} />
+                <Route path="/kayit" element={<RegisterPage />} />
+                <Route path="/sifre-sifirla" element={<ResetPasswordPage />} />
+                <Route path="/sifre-yenile" element={<UpdatePasswordPage />} />
+                <Route element={<KorumaliLayout />}>
+                  <Route path="/" element={<DashboardPage />} />
+                  <Route path="/mac-ekle" element={<AddMatchPage />} />
+                  <Route path="/aylik-tablo" element={<MonthlyPage />} />
+                  <Route path="/istatistikler" element={<StatsPage />} />
+                  <Route path="/ayarlar" element={<SettingsPage />} />
+                  <Route path="/profil" element={<ProfilePage />} />
+                  <Route path="/admin" element={<AdminPage />} />
+                </Route>
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </Suspense>
+            <AppToaster />
+          </BrowserRouter>
+        </AuthProvider>
+      </ThemeProvider>
+    </ErrorBoundary>
   );
 }

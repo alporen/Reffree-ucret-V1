@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import AuthLayout from '../components/AuthLayout';
 
 export default function LoginPage() {
-  const { girisYap, configError } = useAuth();
+  const { girisYap, session, loading, configError } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from ?? '/';
@@ -13,6 +13,10 @@ export default function LoginPage() {
   const [sifre, setSifre] = useState('');
   const [hata, setHata] = useState<string | null>(null);
   const [yukleniyor, setYukleniyor] = useState(false);
+
+  if (!loading && session) {
+    return <Navigate to={from} replace />;
+  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
