@@ -19,6 +19,9 @@ export default function AdminPage() {
   const [mesaj, setMesaj] = useState<string | null>(null);
   const [hata, setHata] = useState<string | null>(null);
   const [kaydediliyor, setKaydediliyor] = useState(false);
+  const [sezonOlusturuluyor, setSezonOlusturuluyor] = useState(false);
+  const [silmeOnayId, setSilmeOnayId] = useState<number | null>(null);
+  const [siliniyorId, setSiliniyorId] = useState<number | null>(null);
   const [yeniSezonAdi, setYeniSezonAdi] = useState('');
   const [kayitAcik, setKayitAcik] = useState(false);
 
@@ -52,7 +55,32 @@ export default function AdminPage() {
     setCats((prev) => prev.map((c) => (c.id === id ? { ...c, [alan]: alan === 'label' ? deger : Number(deger) } : c)));
   }
   function setBand(id: number, alan: keyof Band, deger: string | number) {
-    setBands((prev) => prev.map((b) => (b.id === id ? { ...b, [alan]: alan === 'label' || alan === 'code' ? deger : Number(deger) } : b)));
+    setBands((prev) =>
+      prev.map((b) => {
+        if (b.id !== id) return b;
+        if (alan === 'label' || alan === 'code') return { ...b, [alan]: String(deger) };
+        if (alan === 'min_km' || alan === 'max_km') {
+          const s = String(deger).trim();
+          return { ...b, [alan]: s === '' ? null : Number(s) };
+        }
+        return { ...b, [alan]: Number(deger) };
+      }),
+    );
+  }
+
+  async function kategoriSil(id: number) {
+    setHata(null);
+    setMesaj(null);
+    setSiliniyorId(id);
+    const { error } = await supabase.from('fee_categories').delete().eq('id', id);
+    setSiliniyorId(null);
+    setSilmeOnayId(null);
+    if (error) {
+      setHata(turkceHata(error.message));
+      return;
+    }
+    setCats((p) => p.filter((x) => x.id !== id));
+    setMesaj('Kategori silindi.');
   }
 
   async function kaydet() {
@@ -63,7 +91,7 @@ export default function AdminPage() {
       if (error) { setKaydediliyor(false); return setHata(turkceHata(error.message)); }
     }
     for (const b of bands) {
-      const { error } = await supabase.from('travel_bands').update({ label: b.label, fee: b.fee, min_km: b.min_km, max_km: b.max_km }).eq('id', b.id);
+      const { error } = await supabase.from('travel_bands').update({ code: b.code, label: b.label, fee: b.fee, min_km: b.min_km, max_km: b.max_km }).eq('id', b.id);
       if (error) { setKaydediliyor(false); return setHata(turkceHata(error.message)); }
     }
     setKaydediliyor(false);
@@ -71,31 +99,37 @@ export default function AdminPage() {
   }
 
   async function yeniSezon() {
+    if (sezonOlusturuluyor) return;
     setHata(null); setMesaj(null);
     const label = yeniSezonAdi.trim();
     if (!label) return setHata('Sezon adı gerekli (ör. 2027-2028).');
-    const { data: season, error: sErr } = await supabase.from('seasons').insert({ label }).select().single();
-    if (sErr) return setHata(turkceHata(sErr.message));
-    const newId = season.id;
-    // mevcut sezonu kopyala
-    const { data: srcCats, error: cErr } = await supabase.from('fee_categories').select('*').eq('season_id', seasonId);
-    if (cErr) return setHata(turkceHata(cErr.message));
-    for (const c of srcCats ?? []) {
-      const { error } = await supabase.from('fee_categories').insert({ season_id: newId, key: c.key, label: c.label, referee: c.referee, assistant: c.assistant, fourth: c.fourth, sort_order: c.sort_order });
-      if (error) return setHata(turkceHata(error.message));
+    setSezonOlusturuluyor(true);
+    try {
+      const { data: season, error: sErr } = await supabase.from('seasons').insert({ label }).select().single();
+      if (sErr) { setHata(turkceHata(sErr.message)); return; }
+      const newId = season.id;
+      // mevcut sezonu kopyala
+      const { data: srcCats, error: cErr } = await supabase.from('fee_categories').select('*').eq('season_id', seasonId);
+      if (cErr) { setHata(turkceHata(cErr.message)); return; }
+      for (const c of srcCats ?? []) {
+        const { error } = await supabase.from('fee_categories').insert({ season_id: newId, key: c.key, label: c.label, referee: c.referee, assistant: c.assistant, fourth: c.fourth, sort_order: c.sort_order });
+        if (error) { setHata(turkceHata(error.message)); return; }
+      }
+      const { data: srcBands, error: bErr } = await supabase.from('travel_bands').select('*').eq('season_id', seasonId);
+      if (bErr) { setHata(turkceHata(bErr.message)); return; }
+      for (const b of srcBands ?? []) {
+        const { error } = await supabase.from('travel_bands').insert({ season_id: newId, code: b.code, label: b.label, min_km: b.min_km, max_km: b.max_km, fee: b.fee });
+        if (error) { setHata(turkceHata(error.message)); return; }
+      }
+      setYeniSezonAdi('');
+      setKayitAcik(false);
+      const { data: all } = await readSeasons();
+      setSeasons(all);
+      setSeasonId(newId);
+      setMesaj('Yeni sezon oluşturuldu ve kopyalandı.');
+    } finally {
+      setSezonOlusturuluyor(false);
     }
-    const { data: srcBands, error: bErr } = await supabase.from('travel_bands').select('*').eq('season_id', seasonId);
-    if (bErr) return setHata(turkceHata(bErr.message));
-    for (const b of srcBands ?? []) {
-      const { error } = await supabase.from('travel_bands').insert({ season_id: newId, code: b.code, label: b.label, min_km: b.min_km, max_km: b.max_km, fee: b.fee });
-      if (error) return setHata(turkceHata(error.message));
-    }
-    setYeniSezonAdi('');
-    setKayitAcik(false);
-    const { data: all } = await readSeasons();
-    setSeasons(all);
-    setSeasonId(newId);
-    setMesaj('Yeni sezon oluşturuldu ve kopyalandı.');
   }
 
   if (!isAdmin) {
@@ -126,9 +160,11 @@ export default function AdminPage() {
 
       <button onClick={() => setKayitAcik((v) => !v)} className="btn-ghost mt-4 flex items-center gap-2 text-xs"><Plus size={14} /> Yeni sezon oluştur</button>
       {kayitAcik && (
-        <div className="panel mt-3 flex items-center gap-3 p-4">
-          <input className="input" placeholder="2027-2028" value={yeniSezonAdi} onChange={(e) => setYeniSezonAdi(e.target.value)} />
-          <button onClick={yeniSezon} className="btn-primary py-2 text-sm">Mevcut sezondan kopyala</button>
+        <div className="panel mt-3 flex flex-wrap items-center gap-3 p-4">
+          <input className="input min-w-[180px] flex-1" placeholder="2027-2028" value={yeniSezonAdi} onChange={(e) => setYeniSezonAdi(e.target.value)} disabled={sezonOlusturuluyor} />
+          <button onClick={yeniSezon} disabled={sezonOlusturuluyor} className="btn-primary py-2 text-sm">
+            {sezonOlusturuluyor ? 'Oluşturuluyor…' : 'Mevcut sezondan kopyala'}
+          </button>
         </div>
       )}
 
@@ -154,7 +190,38 @@ export default function AdminPage() {
                       <td className="px-4 py-2"><input type="number" className="input" value={c.assistant} onChange={(e) => setCat(c.id, 'assistant', e.target.value)} /></td>
                       <td className="px-4 py-2"><input type="number" className="input" value={c.fourth} onChange={(e) => setCat(c.id, 'fourth', e.target.value)} /></td>
                       <td className="px-4 py-2"><input type="number" className="input" value={c.sort_order} onChange={(e) => setCat(c.id, 'sort_order', e.target.value)} /></td>
-                      <td className="px-4 py-2 text-right"><button className="text-[var(--red)] hover:underline" onClick={async () => { const { error } = await supabase.from('fee_categories').delete().eq('id', c.id); if (error) setHata(turkceHata(error.message)); else setCats((p) => p.filter((x) => x.id !== c.id)); }}><Trash2 size={14} /></button></td>
+                      <td className="px-4 py-2 text-right">
+                        <div className="flex items-center justify-end gap-1.5">
+                          {silmeOnayId === c.id ? (
+                            <>
+                              <button
+                                type="button"
+                                disabled={siliniyorId === c.id}
+                                onClick={() => kategoriSil(c.id)}
+                                className="rounded-lg border border-[var(--red)] bg-[color:rgba(255,107,94,0.12)] px-2 py-1 text-xs font-semibold text-[var(--red)]"
+                              >
+                                {siliniyorId === c.id ? 'Siliniyor…' : 'Onayla'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setSilmeOnayId(null)}
+                                className="rounded-lg px-2 py-1 text-xs text-[var(--muted)] hover:text-[var(--text)]"
+                              >
+                                Vazgeç
+                              </button>
+                            </>
+                          ) : (
+                            <button
+                              type="button"
+                              aria-label={`${c.label} kategorisini sil`}
+                              className="rounded-lg p-1.5 text-[var(--red)] hover:bg-[color:rgba(255,107,94,0.1)]"
+                              onClick={() => setSilmeOnayId(c.id)}
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          )}
+                        </div>
+                      </td>
                     </tr>
                   ))}
                 </tbody>

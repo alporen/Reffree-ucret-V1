@@ -82,7 +82,7 @@ export default function AppShell({ children, toplam }: { children: React.ReactNo
         <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain p-4 md:p-6">{children}</main>
 
         {/* Mobil alt bar: Ana Sayfa yok — logo üst barda home işlevi görüyor; sabit */}
-        <nav className="no-print z-20 flex h-16 shrink-0 items-stretch justify-around border-t border-[var(--border)] bg-[var(--bg-2)] pb-[env(safe-area-inset-bottom)] md:hidden" aria-label="Sayfalar">
+        <nav className="no-print z-20 flex min-h-[4rem] shrink-0 items-stretch justify-around border-t border-[var(--border)] bg-[var(--bg-2)] pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] md:hidden" aria-label="Sayfalar">
           {NAV.map(({ to, label, icon: Icon }) => (
             <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => cn('flex flex-1 flex-col items-center justify-center gap-1 text-[10px]', isActive ? 'text-[var(--green)]' : 'text-[var(--muted)]')}>
               <Icon size={20} />

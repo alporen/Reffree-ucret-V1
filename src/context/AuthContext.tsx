@@ -42,7 +42,8 @@ export function turkceHata(mesaj: string | null | undefined): string {
   if (m.includes('user already registered') || m.includes('already been registered')) return 'Bu e-posta ile zaten kayıt var.';
   if (m.includes('password should be')) return 'Şifre en az 8 karakter olmalı.';
   if (m.includes('unable to validate email')) return 'Geçerli bir e-posta adresi yazın.';
-  if (m.includes('duplicate key') || m.includes('profiles_username')) return 'Bu kullanıcı adı zaten alınmış.';
+  if (m.includes('duplicate key') || m.includes('profiles_username')) return 'Bu kullanıcı adı veya kayıt zaten mevcut.';
+  if (m.includes('foreign key') || m.includes('23503')) return 'Bu kayıt mevcut maçlarla ilişkili olduğu için silinemez.';
   if (m.includes('rate limit')) return 'Çok fazla deneme yapıldı. Biraz bekleyip tekrar deneyin.';
   return mesaj;
 }
@@ -64,26 +65,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(false);
       return;
     }
-    supabase.auth.getSession().then(({ data }) => {
+    let active = true;
+    supabase.auth.getSession().then(async ({ data }) => {
+      if (!active) return;
       setSession(data.session);
       setUser(data.session?.user ?? null);
       if (data.session?.user) {
-        loadProfile(data.session.user.id).then(setProfile);
+        const nextProfile = await loadProfile(data.session.user.id);
+        if (active) setProfile(nextProfile);
+      } else {
+        setProfile(null);
       }
-      setLoading(false);
+      if (active) setLoading(false);
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => {
       setSession(next);
       setUser(next?.user ?? null);
       if (next?.user) {
-        loadProfile(next.user.id).then(setProfile);
+        loadProfile(next.user.id).then((p) => {
+          if (active) setProfile(p);
+        });
       } else {
         setProfile(null);
       }
     });
 
-    return () => listener.subscription.unsubscribe();
+    return () => {
+      active = false;
+      listener.subscription.unsubscribe();
+    };
   }, [loadProfile]);
 
   const girisYap: AuthContextValue['girisYap'] = useCallback(async (kimlik, sifre) => {
@@ -132,7 +143,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!/^[a-z0-9_çğıöşü.-]{3,24}$/i.test(uname)) return { error: 'Kullanıcı adı 3–24 karakter olmalı; harf, rakam, "_" ve "." kullanabilirsiniz.' };
     if (sifre.length < 8) return { error: 'Şifre en az 8 karakter olmalı.' };
 
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email: mail,
       password: sifre,
       options: {
@@ -141,7 +152,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
     });
     if (error) return { error: turkceHata(error.message) };
-    return { error: null, requiresConfirmation: true };
+    return { error: null, requiresConfirmation: !data.session };
   }, []);
 
   const sifreSifirla: AuthContextValue['sifreSifirla'] = useCallback(async (email) => {

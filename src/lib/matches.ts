@@ -3,6 +3,14 @@ import { supabase, supabaseConfigured } from './supabase';
 import type { MatchRow, MonthBucket, Season } from './types';
 import type { Role, Venue } from './rates';
 
+export const MATCHES_CHANGED_EVENT = 'hakem-maclar-degisti';
+
+function notifyMatchesChanged() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(MATCHES_CHANGED_EVENT));
+  }
+}
+
 export interface MatchInput {
   match_date: string;
   category_id: number;
@@ -107,16 +115,19 @@ export async function insertMatch(input: MatchInput) {
   const { data: userData, error: authError } = await supabase.auth.getUser();
   if (authError || !userData.user) return { error: authError?.message ?? 'Oturum bulunamadı. Tekrar giriş yapın.' };
   const { error } = await supabase.from('matches').insert({ ...input, user_id: userData.user.id });
+  if (!error) notifyMatchesChanged();
   return { error: error ? error.message : null };
 }
 
 export async function updateMatch(id: string, input: MatchInput) {
   const { error } = await supabase.from('matches').update(input).eq('id', id);
+  if (!error) notifyMatchesChanged();
   return { error: error ? error.message : null };
 }
 
 export async function deleteMatch(id: string) {
   const { error } = await supabase.from('matches').delete().eq('id', id);
+  if (!error) notifyMatchesChanged();
   return { error: error ? error.message : null };
 }
 

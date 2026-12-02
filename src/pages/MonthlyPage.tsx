@@ -77,36 +77,51 @@ export default function MonthlyPage() {
       const matchesNow = secili.matches;
       const totalNow = secili.total;
       const label = `${monthName(month - 1)} ${year}`;
-      const XLSX = await import('xlsx');
-      const rows = matchesNow.map((m) => ({
-        Tarih: new Date(m.match_date + 'T00:00:00').toLocaleDateString('tr-TR'),
-        'Maç türü': m.category_label,
-        Görev: ROLE_LABELS[m.role],
-        'Maç ücreti': m.match_fee,
-        Yol: m.travel_fee,
-        Harcırah: m.harcirah,
-        Toplam: m.total,
-      }));
-      rows.push({ Tarih: '', 'Maç türü': '', Görev: 'AYLIK TOPLAM', 'Maç ücreti': matchesNow.reduce((a, m) => a + m.match_fee, 0), Yol: matchesNow.reduce((a, m) => a + m.travel_fee, 0), Harcırah: matchesNow.reduce((a, m) => a + m.harcirah, 0), Toplam: totalNow });
-      const ws = XLSX.utils.json_to_sheet(rows);
-      // sütun genişlikleri
-      ws['!cols'] = [{ wch: 12 }, { wch: 22 }, { wch: 16 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 14 }];
-      const paraAdi = ['Maç ücreti', 'Yol', 'Harcırah', 'Toplam'];
-      const header = XLSX.utils.sheet_to_json(ws, { header: 1 }) as string[][];
-      const colIndex: Record<string, number> = {};
-      header[0]?.forEach((h, i) => { colIndex[String(h)] = i; });
-      const range = XLSX.utils.decode_range(ws['!ref'] ?? 'A1');
-      for (let r = 1; r <= range.e.r; r++) {
-        for (const name of paraAdi) {
-          const idx = colIndex[name];
-          if (idx == null) continue;
-          const cell = ws[XLSX.utils.encode_cell({ r, c: idx })];
-          if (cell && typeof cell.v === 'number') cell.z = '#,##0.00" ₺"';
-        }
-      }
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, label);
-      XLSX.writeFile(wb, `${year}-${String(month).padStart(2, '0')}-aylik-tablo.xlsx`);
+      const { default: writeXlsxFile } = await import('write-excel-file/browser');
+      const TL_FORMAT = '#,##0.00" ₺"';
+
+      const headerRow = [
+        { value: 'Tarih', fontWeight: 'bold' as const },
+        { value: 'Maç türü', fontWeight: 'bold' as const },
+        { value: 'Görev', fontWeight: 'bold' as const },
+        { value: 'Maç ücreti', fontWeight: 'bold' as const },
+        { value: 'Yol', fontWeight: 'bold' as const },
+        { value: 'Harcırah', fontWeight: 'bold' as const },
+        { value: 'Toplam', fontWeight: 'bold' as const },
+      ];
+
+      const dataRows = matchesNow.map((m) => [
+        { type: String, value: new Date(m.match_date + 'T00:00:00').toLocaleDateString('tr-TR') },
+        { type: String, value: m.category_label },
+        { type: String, value: ROLE_LABELS[m.role] },
+        { type: Number, value: m.match_fee, format: TL_FORMAT },
+        { type: Number, value: m.travel_fee, format: TL_FORMAT },
+        { type: Number, value: m.harcirah, format: TL_FORMAT },
+        { type: Number, value: m.total, format: TL_FORMAT },
+      ]);
+
+      const totalRow = [
+        { value: '' },
+        { value: '' },
+        { value: 'AYLIK TOPLAM', fontWeight: 'bold' as const },
+        { type: Number, value: matchesNow.reduce((a, m) => a + m.match_fee, 0), format: TL_FORMAT, fontWeight: 'bold' as const },
+        { type: Number, value: matchesNow.reduce((a, m) => a + m.travel_fee, 0), format: TL_FORMAT, fontWeight: 'bold' as const },
+        { type: Number, value: matchesNow.reduce((a, m) => a + m.harcirah, 0), format: TL_FORMAT, fontWeight: 'bold' as const },
+        { type: Number, value: totalNow, format: TL_FORMAT, fontWeight: 'bold' as const },
+      ];
+
+      await writeXlsxFile([headerRow, ...dataRows, totalRow], {
+        sheet: label,
+        columns: [
+          { width: 14 },
+          { width: 24 },
+          { width: 18 },
+          { width: 14 },
+          { width: 14 },
+          { width: 14 },
+          { width: 16 },
+        ],
+      }).toFile(`${year}-${String(month).padStart(2, '0')}-aylik-tablo.xlsx`);
     } catch (err) {
       setHata('Excel oluşturulamadı: ' + (err instanceof Error ? err.message : String(err)));
     }
