@@ -76,7 +76,7 @@ export default function ProfileMenu({ variant = 'sidebar', children }: { variant
           <motion.div
             role="menu"
             aria-label="Profil"
-            className={`absolute z-50 max-h-[70vh] overflow-y-auto rounded-2xl border border-[var(--border-2)] bg-[var(--panel)] p-3 shadow-[var(--shadow)] ${panelWidth} ${konum}`}
+            className={`absolute z-50 max-h-[min(70dvh,calc(100dvh-5rem))] overflow-y-auto rounded-2xl border border-[var(--border-2)] bg-[var(--panel)] p-3 shadow-[var(--shadow)] ${panelWidth} ${konum}`}
             initial={{ opacity: 0, y: girisY, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: girisY > 0 ? 6 : -6, scale: 0.98 }}
