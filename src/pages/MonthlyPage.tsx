@@ -135,7 +135,8 @@ export default function MonthlyPage() {
         ],
       }).toFile(`${year}-${String(month).padStart(2, '0')}-aylik-tablo.xlsx`);
     } catch (err) {
-      setHata('Excel oluşturulamadı: ' + (err instanceof Error ? err.message : String(err)));
+      if (import.meta.env.DEV) console.error('Excel oluşturma hatası:', err);
+      setHata('Excel dosyası oluşturulamadı. Lütfen tekrar deneyin.');
     }
   }
 

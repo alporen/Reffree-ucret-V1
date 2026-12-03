@@ -1,5 +1,6 @@
 /** Maç verisi erişim katmanı — Supabase sorguları. */
 import { supabase, supabaseConfigured } from './supabase';
+import { turkceHata } from './errors';
 import type { MatchRow, MonthBucket, Season } from './types';
 import type { Role, Venue } from './rates';
 
@@ -28,7 +29,7 @@ export interface MatchInput {
 export async function readSeasons(): Promise<{ data: Season[]; error: string | null }> {
   if (!supabaseConfigured) return { data: [], error: 'Supabase yapılandırılmamış.' };
   const { data, error } = await supabase.from('seasons').select('id, label').order('label', { ascending: false });
-  if (error) return { data: [], error: error.message };
+  if (error) return { data: [], error: turkceHata(error.message) };
   return { data: (data ?? []) as Season[], error: null };
 }
 
@@ -38,7 +39,7 @@ export async function readCategories(seasonId: number) {
     .select('id, key, label, referee, assistant, fourth, sort_order')
     .eq('season_id', seasonId)
     .order('sort_order', { ascending: true });
-  if (error) return { data: [], error: error.message };
+  if (error) return { data: [], error: turkceHata(error.message) };
   return { data: data ?? [], error: null };
 }
 
@@ -48,7 +49,7 @@ export async function readTravelBands(seasonId: number) {
     .select('id, code, label, min_km, max_km, fee')
     .eq('season_id', seasonId)
     .order('min_km', { ascending: true, nullsFirst: false });
-  if (error) return { data: [], error: error.message };
+  if (error) return { data: [], error: turkceHata(error.message) };
   return { data: data ?? [], error: null };
 }
 
@@ -61,7 +62,7 @@ export async function readMatches(seasonId?: number): Promise<{ data: MatchRow[]
     .order('created_at', { ascending: false });
   if (seasonId) q = q.eq('season_id', seasonId);
   const { data, error } = await q;
-  if (error) return { data: [], error: error.message };
+  if (error) return { data: [], error: turkceHata(error.message) };
   const rows: MatchRow[] = (data ?? []).map((r: any) => ({
     id: r.id,
     match_date: r.match_date,
@@ -89,7 +90,7 @@ export async function readMatchById(id: string): Promise<{ data: MatchRow | null
     .select('id, match_date, role, venue, second_same_day, season_id, category_id, match_fee, harcirah, travel_fee, travel_band_id, note, created_at, fee_categories!inner(label)')
     .eq('id', id)
     .maybeSingle();
-  if (error) return { data: null, error: error.message };
+  if (error) return { data: null, error: turkceHata(error.message) };
   if (!r) return { data: null, error: null };
   const rec = r as any;
   return {
@@ -116,22 +117,22 @@ export async function readMatchById(id: string): Promise<{ data: MatchRow | null
 
 export async function insertMatch(input: MatchInput) {
   const { data: userData, error: authError } = await supabase.auth.getUser();
-  if (authError || !userData.user) return { error: authError?.message ?? 'Oturum bulunamadı. Tekrar giriş yapın.' };
+  if (authError || !userData.user) return { error: 'Oturum bulunamadı. Tekrar giriş yapın.' };
   const { error } = await supabase.from('matches').insert({ ...input, user_id: userData.user.id });
   if (!error) notifyMatchesChanged();
-  return { error: error ? error.message : null };
+  return { error: error ? turkceHata(error.message) : null };
 }
 
 export async function updateMatch(id: string, input: MatchInput) {
   const { error } = await supabase.from('matches').update(input).eq('id', id);
   if (!error) notifyMatchesChanged();
-  return { error: error ? error.message : null };
+  return { error: error ? turkceHata(error.message) : null };
 }
 
 export async function deleteMatch(id: string) {
   const { error } = await supabase.from('matches').delete().eq('id', id);
   if (!error) notifyMatchesChanged();
-  return { error: error ? error.message : null };
+  return { error: error ? turkceHata(error.message) : null };
 }
 
 export function groupMatchesByMonth(rows: MatchRow[]): MonthBucket[] {

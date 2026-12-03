@@ -3,11 +3,21 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import AuthLayout from '../components/AuthLayout';
 
+/** Yalnızca uygulama içi göreli yollara izin verir (open redirect engeli). */
+function safeRedirectPath(raw: unknown): string {
+  if (typeof raw !== 'string') return '/';
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith('/') || trimmed.startsWith('//') || trimmed.includes('\\')) {
+    return '/';
+  }
+  return trimmed;
+}
+
 export default function LoginPage() {
   const { girisYap, session, loading, configError } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = (location.state as { from?: string } | null)?.from ?? '/';
+  const from = safeRedirectPath((location.state as { from?: string } | null)?.from);
 
   const [kimlik, setKimlik] = useState('');
   const [sifre, setSifre] = useState('');

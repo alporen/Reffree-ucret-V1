@@ -10,6 +10,9 @@ import {
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase, supabaseConfigured, supabaseConfigError } from '../lib/supabase';
 import { normalizeLogin } from '../lib/format';
+import { turkceHata } from '../lib/errors';
+
+export { turkceHata };
 
 export interface Profile {
   id: string;
@@ -35,20 +38,6 @@ interface AuthContextValue extends AuthState {
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
-
-export function turkceHata(mesaj: string | null | undefined): string {
-  if (!mesaj) return 'Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.';
-  const m = mesaj.toLowerCase();
-  if (m.includes('invalid login credentials')) return 'Bilgiler hatalı (kullanıcı adı/e-posta veya şifre yanlış).';
-  if (m.includes('email not confirmed')) return 'E-postanızı henüz doğrulamadınız. Gelen kutunuzdaki onay bağlantısına tıklayın.';
-  if (m.includes('user already registered') || m.includes('already been registered')) return 'Bu e-posta ile zaten kayıt var.';
-  if (m.includes('password should be')) return 'Şifre en az 8 karakter olmalı.';
-  if (m.includes('unable to validate email')) return 'Geçerli bir e-posta adresi yazın.';
-  if (m.includes('duplicate key') || m.includes('profiles_username')) return 'Bu kullanıcı adı veya kayıt zaten mevcut.';
-  if (m.includes('foreign key') || m.includes('23503')) return 'Bu kayıt mevcut maçlarla ilişkili olduğu için silinemez.';
-  if (m.includes('rate limit')) return 'Çok fazla deneme yapıldı. Biraz bekleyip tekrar deneyin.';
-  return mesaj;
-}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
