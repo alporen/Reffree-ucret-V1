@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import AuthLayout from '../components/AuthLayout';
+import PasswordInput from '../components/PasswordInput';
 import { supabase } from '../lib/supabase';
 import { turkceHata, useAuth } from '../context/AuthContext';
 
@@ -55,11 +56,11 @@ export default function UpdatePasswordPage() {
       <form onSubmit={onSubmit} className="flex flex-col gap-4">
         <div>
           <label htmlFor="sifre" className="label">Yeni şifre</label>
-          <input id="sifre" type="password" className="input" autoComplete="new-password" placeholder="En az 8 karakter" value={sifre} onChange={(e) => setSifre(e.target.value)} />
+          <PasswordInput id="sifre" autoComplete="new-password" placeholder="En az 8 karakter" value={sifre} onChange={(e) => setSifre(e.target.value)} />
         </div>
         <div>
           <label htmlFor="sifre2" className="label">Yeni şifre tekrar</label>
-          <input id="sifre2" type="password" className="input" autoComplete="new-password" placeholder="Tekrar yazın" value={sifre2} onChange={(e) => setSifre2(e.target.value)} />
+          <PasswordInput id="sifre2" autoComplete="new-password" placeholder="Tekrar yazın" value={sifre2} onChange={(e) => setSifre2(e.target.value)} />
         </div>
         {hata && <div className="rounded-lg border border-[var(--red)] bg-[color:rgba(255,107,94,0.08)] p-3 text-xs text-[var(--red)]">{hata}</div>}
         <button type="submit" className="btn-primary" disabled={yukleniyor}>

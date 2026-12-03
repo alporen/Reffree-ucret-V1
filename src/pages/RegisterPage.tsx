@@ -3,6 +3,7 @@ import { Link, Navigate } from 'react-router-dom';
 import { MailCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import AuthLayout from '../components/AuthLayout';
+import PasswordInput from '../components/PasswordInput';
 
 export default function RegisterPage() {
   const { kayitOl, session, loading, configError } = useAuth();
@@ -76,11 +77,11 @@ export default function RegisterPage() {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label htmlFor="sifre" className="label">Şifre</label>
-            <input id="sifre" type="password" className="input" autoComplete="new-password" placeholder="En az 8 karakter" value={sifre} onChange={(e) => setSifre(e.target.value)} />
+            <PasswordInput id="sifre" autoComplete="new-password" placeholder="En az 8 karakter" value={sifre} onChange={(e) => setSifre(e.target.value)} />
           </div>
           <div>
             <label htmlFor="sifre2" className="label">Şifre tekrar</label>
-            <input id="sifre2" type="password" className="input" autoComplete="new-password" placeholder="Tekrar yazın" value={sifre2} onChange={(e) => setSifre2(e.target.value)} />
+            <PasswordInput id="sifre2" autoComplete="new-password" placeholder="Tekrar yazın" value={sifre2} onChange={(e) => setSifre2(e.target.value)} />
           </div>
         </div>
         {hata && <div className="rounded-lg border border-[var(--red)] bg-[color:rgba(255,107,94,0.08)] p-3 text-xs text-[var(--red)]">{hata}</div>}

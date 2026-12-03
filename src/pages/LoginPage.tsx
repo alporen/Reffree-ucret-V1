@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import AuthLayout from '../components/AuthLayout';
+import PasswordInput from '../components/PasswordInput';
 
 /** Yalnızca uygulama içi göreli yollara izin verir (open redirect engeli). */
 function safeRedirectPath(raw: unknown): string {
@@ -71,10 +72,8 @@ export default function LoginPage() {
         </div>
         <div>
           <label htmlFor="sifre" className="label">Şifre</label>
-          <input
+          <PasswordInput
             id="sifre"
-            type="password"
-            className="input"
             autoComplete="current-password"
             placeholder="••••••••"
             value={sifre}

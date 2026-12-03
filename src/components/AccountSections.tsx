@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { KeyRound, ShieldCheck, LogOut, Shield, User as UserIcon } from 'lucide-react';
 import { useAuth, turkceHata } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
+import PasswordInput from './PasswordInput';
 
 /** Şifre değiştirme formu — Ayarlar ve Profil sayfaları paylaşır. */
 export function ChangePasswordForm() {
@@ -51,9 +52,11 @@ export function ChangePasswordForm() {
       <section className="panel mt-4 p-5">
         <h2 className="flex items-center gap-2 font-semibold"><KeyRound size={16} /> Şifre değiştir</h2>
         <form onSubmit={onSifreDegistir} className="mt-3 grid gap-3 sm:grid-cols-2">
-          <input type="password" className="input sm:col-span-2" placeholder="Mevcut şifre" value={mevcutSifre} onChange={(e) => setMevcutSifre(e.target.value)} autoComplete="current-password" />
-          <input type="password" className="input" placeholder="Yeni şifre (en az 8 karakter)" value={sifre} onChange={(e) => setSifre(e.target.value)} autoComplete="new-password" />
-          <input type="password" className="input" placeholder="Yeni şifre tekrar" value={sifre2} onChange={(e) => setSifre2(e.target.value)} autoComplete="new-password" />
+          <div className="sm:col-span-2">
+            <PasswordInput placeholder="Mevcut şifre" value={mevcutSifre} onChange={(e) => setMevcutSifre(e.target.value)} autoComplete="current-password" />
+          </div>
+          <PasswordInput placeholder="Yeni şifre (en az 8 karakter)" value={sifre} onChange={(e) => setSifre(e.target.value)} autoComplete="new-password" />
+          <PasswordInput placeholder="Yeni şifre tekrar" value={sifre2} onChange={(e) => setSifre2(e.target.value)} autoComplete="new-password" />
           <button type="submit" className="btn-primary sm:col-span-2" disabled={kaydediliyor}>{kaydediliyor ? 'Kaydediliyor…' : 'Şifreyi güncelle'}</button>
         </form>
       </section>
