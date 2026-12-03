@@ -6,6 +6,8 @@ import { supabase } from '../lib/supabase';
 
 /** Şifre değiştirme formu — Ayarlar ve Profil sayfaları paylaşır. */
 export function ChangePasswordForm() {
+  const { user } = useAuth();
+  const [mevcutSifre, setMevcutSifre] = useState('');
   const [sifre, setSifre] = useState('');
   const [sifre2, setSifre2] = useState('');
   const [mesaj, setMesaj] = useState<string | null>(null);
@@ -16,12 +18,27 @@ export function ChangePasswordForm() {
     e.preventDefault();
     setHata(null);
     setMesaj(null);
-    if (sifre.length < 8) return setHata('Şifre en az 8 karakter olmalı.');
-    if (sifre !== sifre2) return setHata('Şifreler eşleşmiyor.');
+    if (!mevcutSifre) return setHata('Mevcut şifrenizi girin.');
+    if (sifre.length < 8) return setHata('Yeni şifre en az 8 karakter olmalı.');
+    if (sifre !== sifre2) return setHata('Yeni şifreler eşleşmiyor.');
+    if (sifre === mevcutSifre) return setHata('Yeni şifre mevcut şifrenizden farklı olmalıdır.');
+    if (!user?.email) return setHata('Hesap bilgisi doğrulanamadı. Tekrar giriş yapın.');
+
     setKaydediliyor(true);
+    // Önce mevcut şifre ile yeniden doğrula (re-authentication)
+    const { error: verifyError } = await supabase.auth.signInWithPassword({
+      email: user.email,
+      password: mevcutSifre,
+    });
+    if (verifyError) {
+      setKaydediliyor(false);
+      return setHata('Mevcut şifreniz hatalı.');
+    }
+
     const { error } = await supabase.auth.updateUser({ password: sifre });
     setKaydediliyor(false);
     if (error) return setHata(turkceHata(error.message));
+    setMevcutSifre('');
     setSifre('');
     setSifre2('');
     setMesaj('Şifreniz güncellendi.');
@@ -34,7 +51,8 @@ export function ChangePasswordForm() {
       <section className="panel mt-4 p-5">
         <h2 className="flex items-center gap-2 font-semibold"><KeyRound size={16} /> Şifre değiştir</h2>
         <form onSubmit={onSifreDegistir} className="mt-3 grid gap-3 sm:grid-cols-2">
-          <input type="password" className="input" placeholder="Yeni şifre" value={sifre} onChange={(e) => setSifre(e.target.value)} autoComplete="new-password" />
+          <input type="password" className="input sm:col-span-2" placeholder="Mevcut şifre" value={mevcutSifre} onChange={(e) => setMevcutSifre(e.target.value)} autoComplete="current-password" />
+          <input type="password" className="input" placeholder="Yeni şifre (en az 8 karakter)" value={sifre} onChange={(e) => setSifre(e.target.value)} autoComplete="new-password" />
           <input type="password" className="input" placeholder="Yeni şifre tekrar" value={sifre2} onChange={(e) => setSifre2(e.target.value)} autoComplete="new-password" />
           <button type="submit" className="btn-primary sm:col-span-2" disabled={kaydediliyor}>{kaydediliyor ? 'Kaydediliyor…' : 'Şifreyi güncelle'}</button>
         </form>

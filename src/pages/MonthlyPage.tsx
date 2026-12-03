@@ -10,6 +10,11 @@ import { useAuth } from '../context/AuthContext';
 import { modalOverlay, modalPanel } from '../lib/motion';
 import type { MatchRow } from '../lib/types';
 
+/** Elektronik tablo uygulamalarında formül enjeksiyonunu (CSV/DDE) önler. */
+function sanitizeExcelText(value: string): string {
+  return /^[\t\r\n]*[=+\-@]/.test(value) ? `'${value}` : value;
+}
+
 export default function MonthlyPage() {
   const navigate = useNavigate();
   const { session, loading: authLoading, configError } = useAuth();
@@ -96,13 +101,13 @@ export default function MonthlyPage() {
 
       const dataRows = matchesNow.map((m) => [
         { type: String, value: new Date(m.match_date + 'T00:00:00').toLocaleDateString('tr-TR') },
-        { type: String, value: m.category_label },
-        { type: String, value: ROLE_LABELS[m.role] },
+        { type: String, value: sanitizeExcelText(m.category_label) },
+        { type: String, value: sanitizeExcelText(ROLE_LABELS[m.role]) },
         { type: Number, value: m.match_fee, format: TL_FORMAT },
         { type: Number, value: m.travel_fee, format: TL_FORMAT },
         { type: Number, value: m.harcirah, format: TL_FORMAT },
         { type: Number, value: m.total, format: TL_FORMAT },
-        { type: String, value: m.note ?? '' },
+        { type: String, value: sanitizeExcelText(m.note ?? '') },
       ]);
 
       const totalRow = [

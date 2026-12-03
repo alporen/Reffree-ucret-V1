@@ -7,7 +7,7 @@ import { turkceHata, useAuth } from '../context/AuthContext';
 
 export default function UpdatePasswordPage() {
   const navigate = useNavigate();
-  const { session, loading, configError } = useAuth();
+  const { session, loading, configError, isPasswordRecovery, clearPasswordRecovery } = useAuth();
   const [sifre, setSifre] = useState('');
   const [sifre2, setSifre2] = useState('');
   const [hata, setHata] = useState<string | null>(null);
@@ -16,17 +16,19 @@ export default function UpdatePasswordPage() {
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setHata(null);
+    if (!isPasswordRecovery) return setHata('Geçersiz şifre yenileme oturumu.');
     if (sifre.length < 8) return setHata('Şifre en az 8 karakter olmalı.');
     if (sifre !== sifre2) return setHata('Şifreler eşleşmiyor.');
     setYukleniyor(true);
     const { error } = await supabase.auth.updateUser({ password: sifre });
     setYukleniyor(false);
     if (error) return setHata(turkceHata(error.message));
+    clearPasswordRecovery();
     toast.success('Şifreniz güncellendi.');
     navigate('/', { replace: true });
   }
 
-  if (!loading && !session) {
+  if (!loading && (!session || !isPasswordRecovery)) {
     return (
       <AuthLayout
         title="Geçersiz veya süresi dolmuş bağlantı"

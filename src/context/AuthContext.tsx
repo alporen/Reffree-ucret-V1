@@ -23,6 +23,7 @@ interface AuthState {
   profile: Profile | null;
   loading: boolean;
   configError: string | null;
+  isPasswordRecovery: boolean;
 }
 
 interface AuthContextValue extends AuthState {
@@ -30,6 +31,7 @@ interface AuthContextValue extends AuthState {
   kayitOl: (username: string, email: string, sifre: string) => Promise<{ error: string | null; requiresConfirmation?: boolean }>;
   sifreSifirla: (email: string) => Promise<{ error: string | null }>;
   cikisYap: () => Promise<void>;
+  clearPasswordRecovery: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -53,6 +55,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return (
+      window.location.hash.includes('type=recovery') ||
+      window.location.search.includes('type=recovery')
+    );
+  });
+
+  const clearPasswordRecovery = useCallback(() => {
+    setIsPasswordRecovery(false);
+  }, []);
 
   const loadProfile = useCallback(async (uid: string) => {
     if (!supabaseConfigured) return null;
@@ -79,7 +92,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (active) setLoading(false);
     });
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, next) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsPasswordRecovery(true);
+      } else if (event === 'SIGNED_OUT') {
+        setIsPasswordRecovery(false);
+      }
       setSession(next);
       setUser(next?.user ?? null);
       if (next?.user) {
@@ -168,6 +186,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const cikisYap = useCallback(async () => {
     if (supabaseConfigured) await supabase.auth.signOut();
     setProfile(null);
+    setIsPasswordRecovery(false);
   }, []);
 
   const value = useMemo<AuthContextValue>(
@@ -177,12 +196,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       profile,
       loading,
       configError: supabaseConfigError,
+      isPasswordRecovery,
       girisYap,
       kayitOl,
       sifreSifirla,
       cikisYap,
+      clearPasswordRecovery,
     }),
-    [session, user, profile, loading, girisYap, kayitOl, sifreSifirla, cikisYap],
+    [session, user, profile, loading, isPasswordRecovery, girisYap, kayitOl, sifreSifirla, cikisYap, clearPasswordRecovery],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
