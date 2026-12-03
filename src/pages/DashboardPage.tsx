@@ -68,7 +68,7 @@ export default function DashboardPage() {
         <div className="panel mt-4 border-[var(--red)] p-4 text-xs text-[var(--red)]">{hata}</div>
       )}
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-3">
+      <div className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(min(240px,100%),1fr))] gap-4">
         {[
           { icon: CalendarDays, label: 'Bu ay yapılan maç', value: `${loading ? '…' : stats.buAy.length} maç`, sub: `${monthName(stats.now.getMonth())} ${stats.now.getFullYear()}`, color: 'var(--blue)' },
           { icon: CircleDollarSign, label: 'Ortalama maç başı kazanç', value: loading ? '…' : tl(stats.ort), sub: 'Girilen tüm maçların ortalaması', color: 'var(--green)' },
@@ -76,18 +76,18 @@ export default function DashboardPage() {
         ].map((c, i) => (
           <motion.div
             key={c.label}
-            className="panel flex items-center gap-4 p-5"
+            className="panel flex min-w-0 items-center gap-4 p-4 sm:p-5"
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: DUR, delay: i * 0.08, ease: [0.22, 1, 0.36, 1] }}
           >
-            <div className="rounded-xl border p-3" style={{ color: c.color, borderColor: c.color }}>
+            <div className="shrink-0 rounded-xl border p-3" style={{ color: c.color, borderColor: c.color }}>
               <c.icon size={22} />
             </div>
-            <div>
+            <div className="min-w-0 flex-1">
               <div className="text-xs text-[var(--muted)]">{c.label}</div>
-              <div className="text-2xl font-bold">{c.value}</div>
-              <div className="text-[11px] text-[var(--muted-2)]">{c.sub}</div>
+              <div className="mt-0.5 break-words text-xl font-bold tabular-nums leading-tight xl:text-2xl">{c.value}</div>
+              <div className="mt-0.5 text-[11px] text-[var(--muted-2)]">{c.sub}</div>
             </div>
           </motion.div>
         ))}
@@ -120,14 +120,18 @@ export default function DashboardPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="text-left text-[11px] uppercase tracking-wide text-[var(--muted)]">
-                <tr><th className="px-5 py-3">Tarih</th><th className="px-5 py-3">Maç türü</th><th className="px-5 py-3">Görevi</th></tr>
+                <tr>
+                  <th className="whitespace-nowrap px-4 py-3 sm:px-5">Tarih</th>
+                  <th className="whitespace-nowrap px-4 py-3 sm:px-5">Maç türü</th>
+                  <th className="whitespace-nowrap px-4 py-3 sm:px-5">Görevi</th>
+                </tr>
               </thead>
               <tbody>
                 {stats.topMatches.map((m) => (
-                  <tr key={m.id} className="border-t border-[var(--border)]">
-                    <td className="whitespace-nowrap px-5 py-3 font-semibold">{new Date(m.match_date + 'T00:00:00').toLocaleDateString('tr-TR')}</td>
-                    <td className="px-5 py-3">{m.category_label}</td>
-                    <td className="whitespace-nowrap px-5 py-3">{ROLE_LABELS[m.role]}</td>
+                  <tr key={m.id} className="border-t border-[var(--border)] transition-colors hover:bg-[var(--panel-2)]">
+                    <td className="whitespace-nowrap px-4 py-3 font-semibold tabular-nums sm:px-5">{new Date(m.match_date + 'T00:00:00').toLocaleDateString('tr-TR')}</td>
+                    <td className="px-4 py-3 sm:px-5">{m.category_label}</td>
+                    <td className="whitespace-nowrap px-4 py-3 sm:px-5">{ROLE_LABELS[m.role]}</td>
                   </tr>
                 ))}
               </tbody>
