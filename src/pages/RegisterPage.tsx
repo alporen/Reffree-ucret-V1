@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate } from 'react-router-dom';
+import { toast } from 'sonner';
 import { MailCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import AuthLayout from '../components/AuthLayout';
@@ -11,7 +12,6 @@ export default function RegisterPage() {
   const [email, setEmail] = useState('');
   const [sifre, setSifre] = useState('');
   const [sifre2, setSifre2] = useState('');
-  const [hata, setHata] = useState<string | null>(null);
   const [onayBekliyor, setOnayBekliyor] = useState(false);
   const [yukleniyor, setYukleniyor] = useState(false);
 
@@ -21,13 +21,23 @@ export default function RegisterPage() {
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    setHata(null);
-    if (sifre !== sifre2) return setHata('Şifreler eşleşmiyor.');
+    if (sifre !== sifre2) {
+      toast.error('Şifreler eşleşmiyor.');
+      return;
+    }
     setYukleniyor(true);
     const { error, requiresConfirmation } = await kayitOl(username, email, sifre);
     setYukleniyor(false);
-    if (error) return setHata(error);
-    if (requiresConfirmation) setOnayBekliyor(true);
+    if (error) {
+      toast.error(error);
+      return;
+    }
+    if (requiresConfirmation) {
+      setOnayBekliyor(true);
+      toast.info('Onay bağlantısı e-posta adresinize gönderildi.');
+    } else {
+      toast.success('Hesabınız başarıyla oluşturuldu.');
+    }
   }
 
   if (onayBekliyor) {
@@ -84,7 +94,6 @@ export default function RegisterPage() {
             <PasswordInput id="sifre2" autoComplete="new-password" placeholder="Tekrar yazın" value={sifre2} onChange={(e) => setSifre2(e.target.value)} />
           </div>
         </div>
-        {hata && <div className="rounded-lg border border-[var(--red)] bg-[color:rgba(255,107,94,0.08)] p-3 text-xs text-[var(--red)]">{hata}</div>}
         <button type="submit" className="btn-primary" disabled={yukleniyor}>
           {yukleniyor ? 'Kayıt oluşturuluyor…' : 'Kayıt ol'}
         </button>

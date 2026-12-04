@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { toast } from 'sonner';
 import { AlertCircle, CalendarDays, CircleDollarSign, Trophy } from 'lucide-react';
 import { readMatches } from '../lib/matches';
 import { useSeason } from '../lib/season';
@@ -15,18 +16,16 @@ export default function DashboardPage() {
   const navigate = useNavigate();
   const [matches, setMatches] = useState<Awaited<ReturnType<typeof readMatches>>['data']>([]);
   const [loading, setLoading] = useState(true);
-  const [hata, setHata] = useState<string | null>(null);
 
   useEffect(() => {
     if (sezonYukleniyor) return;
     setLoading(true);
-    setHata(null);
     readMatches(sezonId ?? undefined).then(({ data, error }) => {
-      if (error) setHata(error);
+      if (error && !configError) toast.error(error);
       setMatches(data);
       setLoading(false);
     });
-  }, [sezonId, sezonYukleniyor]);
+  }, [sezonId, sezonYukleniyor, configError]);
 
   const stats = useMemo(() => {
     const toplam = matches.reduce((a, m) => a + m.total, 0);
@@ -63,9 +62,6 @@ export default function DashboardPage() {
           <AlertCircle size={18} className="mt-0.5 shrink-0" />
           <span>{configError}</span>
         </div>
-      )}
-      {hata && !configError && (
-        <div className="panel mt-4 border-[var(--red)] p-4 text-xs text-[var(--red)]">{hata}</div>
       )}
 
       <div className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(min(240px,100%),1fr))] gap-4">

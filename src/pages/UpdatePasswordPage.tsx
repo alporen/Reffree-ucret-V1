@@ -11,21 +11,31 @@ export default function UpdatePasswordPage() {
   const { session, loading, configError, isPasswordRecovery, clearPasswordRecovery } = useAuth();
   const [sifre, setSifre] = useState('');
   const [sifre2, setSifre2] = useState('');
-  const [hata, setHata] = useState<string | null>(null);
   const [yukleniyor, setYukleniyor] = useState(false);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    setHata(null);
-    if (!isPasswordRecovery) return setHata('Geçersiz şifre yenileme oturumu.');
-    if (sifre.length < 8) return setHata('Şifre en az 8 karakter olmalı.');
-    if (sifre !== sifre2) return setHata('Şifreler eşleşmiyor.');
+    if (!isPasswordRecovery) {
+      toast.error('Geçersiz şifre yenileme oturumu.');
+      return;
+    }
+    if (sifre.length < 8) {
+      toast.error('Şifre en az 8 karakter olmalı.');
+      return;
+    }
+    if (sifre !== sifre2) {
+      toast.error('Şifreler eşleşmiyor.');
+      return;
+    }
     setYukleniyor(true);
     const { error } = await supabase.auth.updateUser({ password: sifre });
     setYukleniyor(false);
-    if (error) return setHata(turkceHata(error.message));
+    if (error) {
+      toast.error(turkceHata(error.message));
+      return;
+    }
     clearPasswordRecovery();
-    toast.success('Şifreniz güncellendi.');
+    toast.success('Şifreniz başarıyla değiştirildi.');
     navigate('/', { replace: true });
   }
 
@@ -62,7 +72,6 @@ export default function UpdatePasswordPage() {
           <label htmlFor="sifre2" className="label">Yeni şifre tekrar</label>
           <PasswordInput id="sifre2" autoComplete="new-password" placeholder="Tekrar yazın" value={sifre2} onChange={(e) => setSifre2(e.target.value)} />
         </div>
-        {hata && <div className="rounded-lg border border-[var(--red)] bg-[color:rgba(255,107,94,0.08)] p-3 text-xs text-[var(--red)]">{hata}</div>}
         <button type="submit" className="btn-primary" disabled={yukleniyor}>
           {yukleniyor ? 'Kaydediliyor…' : 'Şifreyi güncelle'}
         </button>

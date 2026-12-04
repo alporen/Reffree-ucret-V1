@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { toast } from 'sonner';
 import { Mail } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import AuthLayout from '../components/AuthLayout';
@@ -7,18 +8,20 @@ import AuthLayout from '../components/AuthLayout';
 export default function ResetPasswordPage() {
   const { sifreSifirla, configError } = useAuth();
   const [email, setEmail] = useState('');
-  const [hata, setHata] = useState<string | null>(null);
   const [gonderildi, setGonderildi] = useState(false);
   const [yukleniyor, setYukleniyor] = useState(false);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    setHata(null);
     setYukleniyor(true);
     const { error } = await sifreSifirla(email);
     setYukleniyor(false);
-    if (error) return setHata(error);
+    if (error) {
+      toast.error(error);
+      return;
+    }
     setGonderildi(true);
+    toast.info('Şifre yenileme bağlantısı e-posta adresinize gönderildi.');
   }
 
   if (gonderildi) {
@@ -55,7 +58,6 @@ export default function ResetPasswordPage() {
           <label htmlFor="email" className="label">E-posta</label>
           <input id="email" type="email" className="input" autoFocus autoComplete="email" placeholder="ornek@ornek.com" value={email} onChange={(e) => setEmail(e.target.value)} />
         </div>
-        {hata && <div className="rounded-lg border border-[var(--red)] bg-[color:rgba(255,107,94,0.08)] p-3 text-xs text-[var(--red)]">{hata}</div>}
         <button type="submit" className="btn-primary" disabled={yukleniyor}>
           {yukleniyor ? 'Gönderiliyor…' : 'Yenileme bağlantısı gönder'}
         </button>

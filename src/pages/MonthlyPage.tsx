@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
+import { toast } from 'sonner';
 import { ChevronRight, Printer, FileSpreadsheet, Pencil, Trash2, X, CalendarRange } from 'lucide-react';
 import { readMatches, deleteMatch, groupMatchesByMonth } from '../lib/matches';
 import { useSeason } from '../lib/season';
@@ -21,7 +22,6 @@ export default function MonthlyPage() {
   const { sezonId, yukleniyor: sezonYukleniyor } = useSeason();
   const [matches, setMatches] = useState<MatchRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [hata, setHata] = useState<string | null>(null);
   const [acikAy, setAcikAy] = useState<string | null>(null);
   const [siliniyorId, setSiliniyorId] = useState<string | null>(null);
   const [silmeOnayId, setSilmeOnayId] = useState<string | null>(null);
@@ -34,10 +34,9 @@ export default function MonthlyPage() {
       return;
     }
     setLoading(true);
-    setHata(null);
     setAcikAy(null);
     readMatches(sezonId ?? undefined).then(({ data, error }) => {
-      if (error) setHata(error);
+      if (error) toast.error(error);
       setMatches(data);
       setLoading(false);
     });
@@ -72,7 +71,11 @@ export default function MonthlyPage() {
     const { error } = await deleteMatch(id);
     setSiliniyorId(null);
     setSilmeOnayId(null);
-    if (error) return setHata(error);
+    if (error) {
+      toast.error(error);
+      return;
+    }
+    toast.success('Maç silindi.');
     const { data } = await readMatches(sezonId ?? undefined);
     setMatches(data);
   }
@@ -80,7 +83,6 @@ export default function MonthlyPage() {
   async function exportExcel() {
     try {
       if (!secili) return;
-      setHata(null);
       const { month, year } = secili;
       const matchesNow = secili.matches;
       const totalNow = secili.total;
@@ -134,9 +136,10 @@ export default function MonthlyPage() {
           { width: 28 },
         ],
       }).toFile(`${year}-${String(month).padStart(2, '0')}-aylik-tablo.xlsx`);
+      toast.success('Excel dosyası indirildi.');
     } catch (err) {
       if (import.meta.env.DEV) console.error('Excel oluşturma hatası:', err);
-      setHata('Excel dosyası oluşturulamadı. Lütfen tekrar deneyin.');
+      toast.error('Excel dosyası oluşturulamadı. Lütfen tekrar deneyin.');
     }
   }
 
@@ -165,7 +168,6 @@ export default function MonthlyPage() {
       </div>
 
       {configError && <div className="no-print panel mt-4 border-[var(--gold)] p-4 text-xs text-[var(--gold)]">{configError}</div>}
-      {hata && <div className="no-print panel mt-4 border-[var(--red)] p-4 text-xs text-[var(--red)]">{hata}</div>}
       {!session && !authLoading && (
         <div className="panel mt-6 p-8 text-center">
           <h2 className="text-lg font-semibold">Oturum açmanız gerekiyor</h2>

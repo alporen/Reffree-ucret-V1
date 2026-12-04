@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, lazy, Suspense } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { categoricalFor } from '../lib/chartColors';
@@ -19,7 +20,6 @@ export default function StatsPage() {
   const COLORS = categoricalFor(tema);
   const [matches, setMatches] = useState<MatchRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [hata, setHata] = useState<string | null>(null);
 
   useEffect(() => {
     if (sezonYukleniyor) return;
@@ -28,9 +28,8 @@ export default function StatsPage() {
       return;
     }
     setLoading(true);
-    setHata(null);
     readMatches(sezonId ?? undefined).then(({ data, error }) => {
-      if (error) setHata(error);
+      if (error) toast.error(error);
       setMatches(data);
       setLoading(false);
     });
@@ -79,8 +78,6 @@ export default function StatsPage() {
           <span className="text-base font-bold text-[var(--green)]">{tl(genelToplam)}</span>
         </div>
       </div>
-
-      {hata && <div className="panel mt-4 border-[var(--red)] p-4 text-xs text-[var(--red)]">{hata}</div>}
 
       {loading ? (
         <div className="p-10 text-center text-sm text-[var(--muted)]">Yükleniyor…</div>

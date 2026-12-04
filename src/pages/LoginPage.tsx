@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 import { useAuth } from '../context/AuthContext';
 import AuthLayout from '../components/AuthLayout';
 import PasswordInput from '../components/PasswordInput';
@@ -22,7 +23,6 @@ export default function LoginPage() {
 
   const [kimlik, setKimlik] = useState('');
   const [sifre, setSifre] = useState('');
-  const [hata, setHata] = useState<string | null>(null);
   const [yukleniyor, setYukleniyor] = useState(false);
 
   if (!loading && session) {
@@ -31,11 +31,14 @@ export default function LoginPage() {
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    setHata(null);
     setYukleniyor(true);
     const { error } = await girisYap(kimlik, sifre);
     setYukleniyor(false);
-    if (error) return setHata(error);
+    if (error) {
+      toast.error(error);
+      return;
+    }
+    toast.success('Giriş yapıldı.');
     navigate(from, { replace: true });
   }
 
@@ -80,7 +83,6 @@ export default function LoginPage() {
             onChange={(e) => setSifre(e.target.value)}
           />
         </div>
-        {hata && <div className="rounded-lg border border-[var(--red)] bg-[color:rgba(255,107,94,0.08)] p-3 text-xs text-[var(--red)]">{hata}</div>}
         <button type="submit" className="btn-primary" disabled={yukleniyor}>
           {yukleniyor ? 'Giriliyor…' : 'Giriş yap'}
         </button>

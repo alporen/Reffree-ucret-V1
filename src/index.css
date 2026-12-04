@@ -158,6 +158,92 @@ body {
 
 .modal-panel table { font-variant-numeric: tabular-nums; }
 
+/* Sonner toast renkleri: Onay = Yeşil, Hata = Kırmızı, Bilgilendirme = Sarı */
+[data-sonner-toast] {
+  border-radius: 12px !important;
+  font-family: inherit !important;
+  box-shadow: var(--shadow) !important;
+}
+
+/* Koyu tema */
+:root [data-sonner-toast][data-type='success'],
+[data-tema='koyu'] [data-sonner-toast][data-type='success'] {
+  background: #0d2b1e !important;
+  border: 1px solid rgba(43, 217, 123, 0.55) !important;
+  color: #6ee7a8 !important;
+}
+:root [data-sonner-toast][data-type='success'] [data-icon],
+[data-tema='koyu'] [data-sonner-toast][data-type='success'] [data-icon] {
+  color: #2bd97b !important;
+}
+
+:root [data-sonner-toast][data-type='error'],
+[data-tema='koyu'] [data-sonner-toast][data-type='error'] {
+  background: #2e1214 !important;
+  border: 1px solid rgba(255, 107, 94, 0.55) !important;
+  color: #ffa49c !important;
+}
+:root [data-sonner-toast][data-type='error'] [data-icon],
+[data-tema='koyu'] [data-sonner-toast][data-type='error'] [data-icon] {
+  color: #ff6b5e !important;
+}
+
+:root [data-sonner-toast][data-type='info'],
+:root [data-sonner-toast][data-type='warning'],
+[data-tema='koyu'] [data-sonner-toast][data-type='info'],
+[data-tema='koyu'] [data-sonner-toast][data-type='warning'] {
+  background: #2b210b !important;
+  border: 1px solid rgba(250, 204, 21, 0.55) !important;
+  color: #fde047 !important;
+}
+:root [data-sonner-toast][data-type='info'] [data-icon],
+:root [data-sonner-toast][data-type='warning'] [data-icon],
+[data-tema='koyu'] [data-sonner-toast][data-type='info'] [data-icon],
+[data-tema='koyu'] [data-sonner-toast][data-type='warning'] [data-icon] {
+  color: #facc15 !important;
+}
+
+/* Açık tema */
+[data-tema='acik'] [data-sonner-toast][data-type='success'] {
+  background: #ecfdf3 !important;
+  border: 1px solid #16a34a !important;
+  color: #14532d !important;
+}
+[data-tema='acik'] [data-sonner-toast][data-type='success'] [data-icon] {
+  color: #16a34a !important;
+}
+
+[data-tema='acik'] [data-sonner-toast][data-type='error'] {
+  background: #fef2f2 !important;
+  border: 1px solid #dc2626 !important;
+  color: #7f1d1d !important;
+}
+[data-tema='acik'] [data-sonner-toast][data-type='error'] [data-icon] {
+  color: #dc2626 !important;
+}
+
+[data-tema='acik'] [data-sonner-toast][data-type='info'],
+[data-tema='acik'] [data-sonner-toast][data-type='warning'] {
+  background: #fefce8 !important;
+  border: 1px solid #ca8a04 !important;
+  color: #713f12 !important;
+}
+[data-tema='acik'] [data-sonner-toast][data-type='info'] [data-icon],
+[data-tema='acik'] [data-sonner-toast][data-type='warning'] [data-icon] {
+  color: #ca8a04 !important;
+}
+
+/* Kapatma butonu renk uyumu */
+[data-sonner-toast] [data-close-button] {
+  background: transparent !important;
+  border-color: currentColor !important;
+  color: inherit !important;
+  opacity: 0.75;
+}
+[data-sonner-toast] [data-close-button]:hover {
+  opacity: 1;
+}
+
 @media print {
   html, body, #root { height: auto !important; }
   body { background: #fff !important; color: #000 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }

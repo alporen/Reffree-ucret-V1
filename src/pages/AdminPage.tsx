@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 import { Plus, Save, Trash2, Users } from 'lucide-react';
 import { useAuth, turkceHata } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
@@ -52,8 +53,6 @@ export default function AdminPage() {
   const [cats, setCats] = useState<Category[]>([]);
   const [bands, setBands] = useState<Band[]>([]);
   const [yukleniyor, setYukleniyor] = useState(true);
-  const [mesaj, setMesaj] = useState<string | null>(null);
-  const [hata, setHata] = useState<string | null>(null);
   const [kaydediliyor, setKaydediliyor] = useState(false);
 
   // Sezon oluşturma & silme
@@ -129,29 +128,25 @@ export default function AdminPage() {
   }
 
   async function kategoriSil(id: number) {
-    setHata(null);
-    setMesaj(null);
     setSiliniyorId(id);
     const { error } = await supabase.from('fee_categories').delete().eq('id', id);
     setSiliniyorId(null);
     setSilmeOnayId(null);
     if (error) {
-      setHata(turkceHata(error.message));
+      toast.error(turkceHata(error.message));
       return;
     }
     setCats((p) => p.filter((x) => x.id !== id));
-    setMesaj('Kategori silindi.');
+    toast.success('Kategori silindi.');
   }
 
   async function kategoriEkle() {
     if (seasonId == null || kategoriEkleniyor) return;
     const label = yeniKategoriAdi.trim();
     if (!label) {
-      setHata('Kategori adı gerekli.');
+      toast.error('Kategori adı gerekli.');
       return;
     }
-    setHata(null);
-    setMesaj(null);
     setKategoriEkleniyor(true);
     const maxOrder = cats.reduce((m, c) => Math.max(m, c.sort_order), 0);
     const { data, error } = await supabase
@@ -169,19 +164,17 @@ export default function AdminPage() {
       .single();
     setKategoriEkleniyor(false);
     if (error) {
-      setHata(turkceHata(error.message));
+      toast.error(turkceHata(error.message));
       return;
     }
     setCats((prev) => [...prev, data as Category]);
     setYeniKategoriAdi('');
     setKategoriEkleAcik(false);
-    setMesaj(`"${label}" kategorisi 0 TL ücretle eklendi.`);
+    toast.success(`"${label}" kategorisi 0 TL ücretle eklendi.`);
   }
 
   async function varsayilanKategorileriYukle() {
     if (seasonId == null || sablonCatYukleniyor) return;
-    setHata(null);
-    setMesaj(null);
     setSablonCatYukleniyor(true);
     const rows = DEFAULT_CATEGORIES.map((c) => ({
       season_id: seasonId,
@@ -195,32 +188,28 @@ export default function AdminPage() {
     const { data, error } = await supabase.from('fee_categories').insert(rows).select();
     setSablonCatYukleniyor(false);
     if (error) {
-      setHata(turkceHata(error.message));
+      toast.error(turkceHata(error.message));
       return;
     }
     setCats(((data ?? []) as Category[]).sort((a, b) => a.sort_order - b.sort_order));
-    setMesaj('Varsayılan maç kategorileri 0 TL olarak yüklendi.');
+    toast.info('Varsayılan maç kategorileri 0 TL olarak yüklendi.');
   }
 
   async function bandSil(id: number) {
-    setHata(null);
-    setMesaj(null);
     setBandSiliniyorId(id);
     const { error } = await supabase.from('travel_bands').delete().eq('id', id);
     setBandSiliniyorId(null);
     setBandSilmeOnayId(null);
     if (error) {
-      setHata(turkceHata(error.message));
+      toast.error(turkceHata(error.message));
       return;
     }
     setBands((p) => p.filter((x) => x.id !== id));
-    setMesaj('Yol kademesi silindi.');
+    toast.success('Yol kademesi silindi.');
   }
 
   async function bandEkle() {
     if (seasonId == null || bandEkleniyor) return;
-    setHata(null);
-    setMesaj(null);
     setBandEkleniyor(true);
     const mevcutKodlar = new Set(bands.map((b) => b.code));
     let nextNum = bands.length + 1;
@@ -240,17 +229,15 @@ export default function AdminPage() {
       .single();
     setBandEkleniyor(false);
     if (error) {
-      setHata(turkceHata(error.message));
+      toast.error(turkceHata(error.message));
       return;
     }
     setBands((prev) => [...prev, data as Band]);
-    setMesaj('Yeni yol kademesi eklendi. Aralık ve ücreti düzenleyip kaydedin.');
+    toast.info('Yeni yol kademesi eklendi. Aralık ve ücreti düzenleyip kaydedin.');
   }
 
   async function varsayilanYolKademeleriniYukle() {
     if (seasonId == null || sablonBandYukleniyor) return;
-    setHata(null);
-    setMesaj(null);
     setSablonBandYukleniyor(true);
     const rows = DEFAULT_TRAVEL_BANDS.map((b) => ({
       season_id: seasonId,
@@ -263,16 +250,14 @@ export default function AdminPage() {
     const { data, error } = await supabase.from('travel_bands').insert(rows).select();
     setSablonBandYukleniyor(false);
     if (error) {
-      setHata(turkceHata(error.message));
+      toast.error(turkceHata(error.message));
       return;
     }
     setBands(((data ?? []) as Band[]).sort((a, b) => (a.min_km ?? Infinity) - (b.min_km ?? Infinity)));
-    setMesaj('Varsayılan yol kademeleri (0 TL) yüklendi. Ücretleri girip kaydedebilirsiniz.');
+    toast.info('Varsayılan yol kademeleri (0 TL) yüklendi. Ücretleri girip kaydedebilirsiniz.');
   }
 
   async function kaydet() {
-    setHata(null);
-    setMesaj(null);
     setKaydediliyor(true);
     for (const c of cats) {
       const { error } = await supabase
@@ -287,7 +272,8 @@ export default function AdminPage() {
         .eq('id', c.id);
       if (error) {
         setKaydediliyor(false);
-        return setHata(turkceHata(error.message));
+        toast.error(turkceHata(error.message));
+        return;
       }
     }
     for (const b of bands) {
@@ -303,24 +289,26 @@ export default function AdminPage() {
         .eq('id', b.id);
       if (error) {
         setKaydediliyor(false);
-        return setHata(turkceHata(error.message));
+        toast.error(turkceHata(error.message));
+        return;
       }
     }
     setKaydediliyor(false);
-    setMesaj('Ücret tablosu kaydedildi.');
+    toast.success('Ücret tablosu kaydedildi.');
   }
 
   async function yeniSezon() {
     if (sezonOlusturuluyor) return;
-    setHata(null);
-    setMesaj(null);
     const label = yeniSezonAdi.trim();
-    if (!label) return setHata('Sezon adı gerekli (ör. 2027-2028).');
+    if (!label) {
+      toast.error('Sezon adı gerekli (ör. 2027-2028).');
+      return;
+    }
     setSezonOlusturuluyor(true);
     try {
       const { data: season, error: sErr } = await supabase.from('seasons').insert({ label }).select().single();
       if (sErr) {
-        setHata(turkceHata(sErr.message));
+        toast.error(turkceHata(sErr.message));
         return;
       }
       const newId = season.id;
@@ -334,7 +322,7 @@ export default function AdminPage() {
           .eq('season_id', seasonId)
           .order('sort_order');
         if (cErr) {
-          setHata(turkceHata(cErr.message));
+          toast.error(turkceHata(cErr.message));
           return;
         }
         srcCats = data ?? [];
@@ -352,7 +340,7 @@ export default function AdminPage() {
         })),
       );
       if (catInsErr) {
-        setHata(turkceHata(catInsErr.message));
+        toast.error(turkceHata(catInsErr.message));
         return;
       }
 
@@ -365,7 +353,7 @@ export default function AdminPage() {
           .eq('season_id', seasonId)
           .order('min_km', { ascending: true, nullsFirst: false });
         if (bErr) {
-          setHata(turkceHata(bErr.message));
+          toast.error(turkceHata(bErr.message));
           return;
         }
         srcBands = data ?? [];
@@ -382,7 +370,7 @@ export default function AdminPage() {
         })),
       );
       if (bandInsErr) {
-        setHata(turkceHata(bandInsErr.message));
+        toast.error(turkceHata(bandInsErr.message));
         return;
       }
 
@@ -392,7 +380,7 @@ export default function AdminPage() {
       setSeasons(all);
       setSeasonId(newId);
       notifySeasonsChanged();
-      setMesaj(`"${label}" sezonu oluşturuldu. Tüm maç kategorileri ve yol kademeleri 0 TL olarak eklendi; ücretleri yazıp kaydedebilirsiniz.`);
+      toast.success(`"${label}" sezonu oluşturuldu. Tüm maç kategorileri ve yol kademeleri 0 TL olarak eklendi; ücretleri yazıp kaydedebilirsiniz.`);
     } finally {
       setSezonOlusturuluyor(false);
     }
@@ -401,26 +389,24 @@ export default function AdminPage() {
   async function sezonuSil() {
     if (seasonId == null || sezonSiliniyor) return;
     if (seasons.length <= 1) {
-      setHata('En az bir sezon kalmalıdır; son sezonu silemezsiniz.');
+      toast.error('En az bir sezon kalmalıdır; son sezonu silemezsiniz.');
       setSezonSilOnay(false);
       return;
     }
     const silinenAdi = seciliSezon?.label ?? '';
-    setHata(null);
-    setMesaj(null);
     setSezonSiliniyor(true);
     const { error } = await supabase.from('seasons').delete().eq('id', seasonId);
     setSezonSiliniyor(false);
     setSezonSilOnay(false);
     if (error) {
-      setHata(turkceHata(error.message));
+      toast.error(turkceHata(error.message));
       return;
     }
     const { data: all } = await readSeasons();
     setSeasons(all);
     setSeasonId(all[0]?.id ?? null);
     notifySeasonsChanged();
-    setMesaj(`"${silinenAdi}" sezonu silindi.`);
+    toast.success(`"${silinenAdi}" sezonu silindi.`);
   }
 
   if (!isAdmin) {
@@ -459,11 +445,7 @@ export default function AdminPage() {
           {seciliSezon && !sezonSilOnay && (
             <button
               type="button"
-              onClick={() => {
-                setHata(null);
-                setMesaj(null);
-                setSezonSilOnay(true);
-              }}
+              onClick={() => setSezonSilOnay(true)}
               disabled={seasons.length <= 1}
               title={seasons.length <= 1 ? 'En az bir sezon kalmalıdır' : `${seciliSezon.label} sezonunu sil`}
               className="btn-ghost flex items-center gap-1.5 border-[var(--red)]/40 text-xs text-[var(--red)] hover:bg-[color:rgba(255,107,94,0.1)] disabled:cursor-not-allowed disabled:opacity-40"
@@ -500,9 +482,6 @@ export default function AdminPage() {
           </div>
         </div>
       )}
-
-      {hata && <div className="panel mt-4 border-[var(--red)] p-3 text-xs text-[var(--red)]">{hata}</div>}
-      {mesaj && <div className="panel mt-4 border-[var(--green)] p-3 text-xs text-[var(--green)]">{mesaj}</div>}
 
       <button onClick={() => setKayitAcik((v) => !v)} className="btn-ghost mt-4 flex items-center gap-2 text-xs">
         <Plus size={14} /> Yeni sezon oluştur

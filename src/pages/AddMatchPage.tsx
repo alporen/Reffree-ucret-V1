@@ -48,7 +48,6 @@ export default function AddMatchPage() {
   const [yukleniyor, setYukleniyor] = useState(true);
   const [editYuklendi, setEditYuklendi] = useState(!editId);
   const [editBulunamadi, setEditBulunamadi] = useState(false);
-  const [veriHata, setVeriHata] = useState<string | null>(null);
 
   // Düzenleme modunda reset() sonrası kayıtlı manuel tutarların otomatik hesaplama ile ezilmesini engeller
   const prevTravelBandRef = useRef<string | null>(null);
@@ -94,7 +93,7 @@ export default function AddMatchPage() {
   // Veri yükleme
   useEffect(() => {
     readSeasons().then(({ data, error }) => {
-      if (error) { setVeriHata(error); setYukleniyor(false); return; }
+      if (error) { toast.error(error); setYukleniyor(false); return; }
       setSeasons(data);
       if (!editId) {
         const varsayilan = (aktifSezonId && data.some((s) => s.id === aktifSezonId)) ? aktifSezonId : data[0]?.id;
@@ -108,7 +107,7 @@ export default function AddMatchPage() {
     if (!sid) return;
     setYukleniyor(true);
     Promise.all([readCategories(sid), readTravelBands(sid)]).then(([c, b]) => {
-      if (c.error || b.error) setVeriHata(c.error ?? b.error ?? null);
+      if (c.error || b.error) toast.error(c.error ?? b.error ?? 'Veriler yüklenemedi.');
       setCategories(c.data as CategoryRow[]);
       setBands(b.data as BandRow[]);
       if (!editId && c.data[0]) setValue('category_id', String((c.data[0] as CategoryRow).id));
@@ -128,13 +127,13 @@ export default function AddMatchPage() {
     setEditBulunamadi(false);
     readMatchById(editId).then(({ data: m, error }) => {
       if (error) {
-        setVeriHata(error);
+        toast.error(error);
         setEditBulunamadi(true);
         setEditYuklendi(true);
         return;
       }
       if (!m) {
-        setVeriHata('Düzenlenecek maç bulunamadı veya silinmiş.');
+        toast.error('Düzenlenecek maç bulunamadı veya silinmiş.');
         setEditBulunamadi(true);
         setEditYuklendi(true);
         return;
@@ -250,8 +249,6 @@ export default function AddMatchPage() {
         </div>
         {profile?.username && <div className="chip">@{profile.username}</div>}
       </div>
-
-      {veriHata && <div className="panel mb-6 border-[var(--gold)] p-4 text-sm text-[var(--gold)]">{veriHata}</div>}
 
       <form onSubmit={onSubmit} className="panel p-6">
         <div className="grid gap-4 md:grid-cols-4">

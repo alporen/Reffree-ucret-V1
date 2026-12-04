@@ -6,7 +6,7 @@ import AppShell from './components/AppShell';
 import ErrorBoundary from './components/ErrorBoundary';
 import RequireAuth from './components/RequireAuth';
 import { AuthProvider, useAuth } from './context/AuthContext';
-import { ThemeProvider } from './context/ThemeContext';
+import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { DUR } from './lib/motion';
 import { MATCHES_CHANGED_EVENT, readMatches } from './lib/matches';
 import { useSeason } from './lib/season';
@@ -103,10 +103,12 @@ function KorumaliLayout() {
 
 function AppToaster() {
   const isMobile = useIsMobile();
+  const { tema } = useTheme();
   return (
     <Toaster
-      richColors
-      toastOptions={{ duration: 3000 }}
+      theme={tema === 'koyu' ? 'dark' : 'light'}
+      closeButton
+      toastOptions={{ duration: 5000 }}
       position={isMobile ? 'top-center' : 'bottom-right'}
     />
   );
